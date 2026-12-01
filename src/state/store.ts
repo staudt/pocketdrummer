@@ -57,8 +57,16 @@ export const song = computed<Song>(() => songs.value.find((s) => s.id === curren
 
 /** Part shown in the editor (follows the playing part while playing). */
 export const editPart = signal<PartId>('verse');
-/** LEARN: pad taps while playing are recorded into the playing part. */
-export const learn = signal(false);
+/** Recording mode: replace = clear the section and record one pass; add = overdub until REC is tapped again. */
+export const recMode = signal<'replace' | 'add'>('replace');
+/** REC armed: pad hits are written into `recPart` while it plays. */
+export const recArmed = signal(false);
+/** Section being recorded (fixed when REC is armed). */
+export const recPart = signal<PartId>('verse');
+/** Replace mode: tick where the one-pass take ends (null until the section starts playing). */
+let recUntil: number | null = null;
+/** Transport has been seen running since REC was armed (start() is async, so the first frames may still be stopped). */
+let recSawPlay = false;
 /** Stage mode: big performance view. */
 export const stage = signal(false);
 /** Transport info sampled every animation frame (null when stopped). */
@@ -209,52 +217,93 @@ export function deleteSong(): void {
   selectSong(songs.peek()[0]!.id);
 }
 
-// ---- footswitch actions (touch, keyboard, later BT/MIDI all call these) -------------------------
+// ---- transport actions (touch buttons, keyboard, later BT/MIDI all call these) ----------------
 
-/** Tap: stopped → count-in + start on that part; playing → switch with fill (same part = fill). */
-export function partTap(part: PartId): void {
+/** Where NEXT goes: the selected section if it differs from the playing one, else Verse ⇄ Chorus. */
+export function nextTarget(t: DrummerInfo | null = transport.peek(), sel: PartId = editPart.peek()): PartId {
+  const cur = t?.part ?? sel;
+  if (sel !== cur) return sel;
+  return cur === 'verse' ? 'chorus' : 'verse';
+}
+
+/** PLAY: stopped → count-in + start the selected section; playing → ending (fill + crash). */
+export function playStop(): void {
   if (!engine.playing) {
-    editPart.value = part;
-    void engine.start(part, countIn.peek());
+    void engine.start(editPart.peek(), countIn.peek());
     return;
   }
-  engine.act(part);
+  const t = transport.peek();
+  if (t?.pending?.to === 'end') engine.stopNow();
+  else engine.act('end');
 }
 
-/** Hold: ending (fill + crash) then stop. */
-export function partHold(): void {
-  if (engine.playing) engine.act('end');
-}
-
-/** Double tap: stop now. */
-export function partDouble(): void {
+/** Stop immediately (double tap PLAY, Esc). */
+export function stopNow(): void {
   engine.stopNow();
 }
 
-/** Start/stop toggle (space bar / stage tap). */
-export function startStop(): void {
-  if (engine.playing) engine.act('end');
-  else partTap(editPart.peek());
+/** FILL: a fill, staying in the section. Stopped → same as PLAY. */
+export function fill(): void {
+  const t = transport.peek();
+  if (!engine.playing || !t) return playStop();
+  engine.act(t.part);
 }
 
-export function nextPart(dir: 1 | -1): void {
-  const cur = transport.peek()?.pending?.to;
-  const from = cur && cur !== 'end' ? cur : (transport.peek()?.part ?? editPart.peek());
-  const i = PART_IDS.indexOf(from);
-  partTap(PART_IDS[(i + dir + PART_IDS.length) % PART_IDS.length]!);
+/** NEXT: fill, then switch to nextTarget(). Stopped → start the selected section. */
+export function next(): void {
+  if (!engine.playing) return playStop();
+  engine.act(nextTarget());
 }
 
-/** LEARN pad hit: plays the sound and, while playing, writes it into the playing part. */
+/** Section selector: what you edit/record and, while playing, where NEXT goes. */
+export function selectSection(p: PartId): void {
+  editPart.value = p;
+}
+
+/** REC toggle. Replace mode clears the section now and records one pass (1–2 bars) when it plays. */
+export function toggleRec(): void {
+  if (recArmed.peek()) {
+    recArmed.value = false;
+    return;
+  }
+  const part = editPart.peek();
+  recPart.value = part;
+  recUntil = null;
+  recSawPlay = false;
+  recArmed.value = true;
+  if (recMode.peek() === 'replace') clearPattern(part);
+  if (!engine.playing) void engine.start(part, countIn.peek());
+  else if (transport.peek()?.part !== part) engine.act(part);
+}
+
+/** Pad hit: always plays; while REC is armed and the recorded section is playing, writes it in. */
 export function padHit(inst: 'kick' | 'snare'): void {
-  const s = song.peek();
-  if (!learn.peek() || !engine.playing) {
+  const t = transport.peek();
+  if (!recArmed.peek() || !engine.playing || !t || t.part !== recPart.peek() || t.state !== 'playing') {
     engine.audition(inst);
     return;
   }
-  const part = transport.peek()?.part ?? editPart.peek();
-  const bars = ownPattern(s, part).bars;
+  const part = recPart.peek();
+  const bars = ownPattern(song.peek(), part).bars;
   const hit = engine.recordHit(inst, bars);
-  if (hit) setStep(hit.part, hit.sound, hit.index, hit.vel);
+  if (hit && hit.part === part) setStep(part, hit.sound, hit.index, hit.vel);
+}
+
+function trackRecording(t: DrummerInfo | null): void {
+  if (!recArmed.peek()) return;
+  if (!t) {
+    if (recSawPlay) recArmed.value = false;
+    return;
+  }
+  recSawPlay = true;
+  if (recMode.peek() !== 'replace' || t.state !== 'playing' || t.part !== recPart.peek()) return;
+  if (recUntil === null) {
+    const bars = ownPattern(song.peek(), recPart.peek()).bars;
+    // Started on (or just after) a downbeat: that bar counts; mid-bar: the take starts at the next bar.
+    recUntil = t.barStart + (t.barPos < 0.12 ? bars : bars + 1) * t.barLen;
+  } else if (t.tick >= recUntil) {
+    recArmed.value = false;
+  }
 }
 
 // ---- transport polling ------------------------------------------------------------------------
@@ -269,6 +318,7 @@ function frame(): void {
     editPart.value = info.part;
   }
   if (!info) lastPart = null;
+  trackRecording(info);
   requestAnimationFrame(frame);
 }
 if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(frame);

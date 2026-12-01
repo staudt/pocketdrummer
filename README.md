@@ -1,14 +1,18 @@
 # Pocket Drummer
 
-A drum companion for guitarists that runs in the browser on your phone. Tap a kick/snare idea and pick a kit and a hats/ride pattern. Then drive Verse / Chorus / Bridge with big footswitch buttons: tap to switch with a fill, tap the playing part for a fill, hold for an ending, double-tap to stop.
+A drum companion for guitarists that runs in the browser on your phone. Tap a kick/snare idea and pick a kit and a hats/ride pattern. Then drive the song with three big buttons, which map one-to-one to a Bluetooth pedal:
+
+- **PLAY / STOP**: count-in and start the selected section. While playing, a tap plays an ending; a double tap or hold stops now.
+- **FILL**: a fill, staying in the section.
+- **NEXT**: a fill, then switch to the section you selected (or Verse ⇄ Chorus).
 
 **Play it:** https://staudt.github.io/pocketdrummer/
 
 - Tempo pill: drag sideways to change, tap repeatedly for tap tempo, long-press for presets.
-- LEARN: tap the KICK / SNARE pads while it plays and hits snap to the grid (swing-aware).
+- REC records the selected section from the KICK / SNARE pads; hits snap to the grid (swing-aware). Replace (the default) records one fresh pass; Add overdubs until you tap REC again.
 - Chorus and Bridge are generated from the Verse until you edit them.
 - Stage mode: big beat counter, part banner and change countdowns.
-- Keyboard and Bluetooth page-turner pedals: `1` `2` `3` choose parts; → / PageDown go to the next part; ← / PageUp play a fill. Space starts the song or plays the ending; Esc stops.
+- Keyboard and Bluetooth page-turner pedals: Space = PLAY, ← / PageUp = FILL, → / PageDown = NEXT, `1` `2` `3` = select section, Esc = stop now.
 
 ## Commands
 

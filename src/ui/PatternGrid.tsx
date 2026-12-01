@@ -1,44 +1,54 @@
+// Section selector + kick/snare grid + recording controls.
 import { PART_IDS, PART_LABEL, STEPS_PER_BEAT, stepsPerBar, type PartId } from '../domain/model';
 import { isAuto, resolvePattern } from '../engine/variations';
 import {
   clearPattern,
   editPart,
-  learn,
+  nextTarget,
+  recArmed,
+  recMode,
+  recPart,
   resetPartToAuto,
+  selectSection,
   setBars,
   song,
+  toggleRec,
   toggleStep,
   transport,
 } from '../state/store';
 
-function Cells(props: { part: PartId; inst: 'kick' | 'snare'; vels: number[]; bar: number; n: number; play: number }) {
-  const { part, inst, vels, bar, n, play } = props;
-  const out = [];
-  for (let st = 0; st < n; st++) {
-    const idx = bar * n + st;
-    const v = vels[idx] ?? 0;
-    const cls =
-      'pg-cell' + (st % STEPS_PER_BEAT === 0 ? ' is-beat' : '') + (v ? ' is-on' : '') + (st === play ? ' is-play' : '') +
-      (st > 0 && st % STEPS_PER_BEAT === 0 ? ' is-gap' : '');
-    out.push(
-      <button
-        key={st}
-        type="button"
-        class={cls}
-        aria-label={`${inst} step ${idx + 1}`}
-        aria-pressed={v > 0}
-        onClick={() => toggleStep(part, inst, idx)}
-      />,
-    );
-  }
-  return <div class="pg-cells" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>{out}</div>;
+function Sections() {
+  const t = transport.value;
+  const sel = editPart.value;
+  const target = t ? nextTarget(t, sel) : null;
+  return (
+    <div class="sec" role="tablist" aria-label="Section">
+      {PART_IDS.map((p) => {
+        const isPlaying = t?.part === p && t.state !== 'countIn';
+        const isNext = !!t && target === p && t.part !== p;
+        return (
+          <button
+            key={p}
+            role="tab"
+            aria-selected={p === sel}
+            class={`sec-tab${p === sel ? ' is-sel' : ''}${isPlaying ? ' is-playing' : ''}${isNext ? ' is-next' : ''}`}
+            style={{ '--c': `var(--${p})` }}
+            onClick={() => selectSection(p)}
+          >
+            <i class="sec-dot" />
+            {PART_LABEL[p]}
+            {isNext && <span class="sec-next">NEXT</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
-export function PatternGrid() {
+function Grid() {
   const s = song.value;
   const part = editPart.value;
   const pat = resolvePattern(s, part);
-  const auto = isAuto(s, part);
   const n = stepsPerBar(s.meter);
   const t = transport.value;
   let playBar = -1;
@@ -47,70 +57,89 @@ export function PatternGrid() {
     playBar = t.barInPart % pat.bars;
     playStep = Math.min(n - 1, Math.floor(t.barPos * n));
   }
-  const l = learn.value;
-
+  const rows: { inst: 'kick' | 'snare'; bar: number }[] = [];
+  for (let b = 0; b < pat.bars; b++) rows.push({ inst: 'kick', bar: b }, { inst: 'snare', bar: b });
   return (
-    <div class={`pg-box${auto ? ' is-auto' : ''}`}>
-      <div class="pg-head">
-        <div class="pg-tabs" role="tablist">
-          {PART_IDS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="tab"
-              aria-selected={p === part}
-              class={`pg-tab pg-tab-${p}${p === part ? ' is-on' : ''}`}
-              onClick={() => (editPart.value = p)}
-            >
-              {PART_LABEL[p]}
-            </button>
-          ))}
-        </div>
-        <div class="pg-ctrls">
-          <div class="pg-bars" role="group" aria-label="Bars">
-            {([1, 2] as const).map((b) => (
-              <button
-                key={b}
-                type="button"
-                class={`pg-mini${pat.bars === b ? ' is-on' : ''}`}
-                aria-pressed={pat.bars === b}
-                onClick={() => setBars(part, b)}
-              >
-                {b}
-              </button>
+    <div class={`grid${isAuto(s, part) ? ' is-auto' : ''}${pat.bars === 2 ? ' two' : ''}`}>
+      {rows.map(({ inst, bar }) => (
+        <div class={`grid-row${inst === 'snare' && bar === 0 && pat.bars === 2 ? ' bar-end' : ''}`} key={`${inst}${bar}`}>
+          <span class="grid-inst">
+            {inst === 'kick' ? 'K' : 'S'}
+            {pat.bars === 2 && <sub>{bar + 1}</sub>}
+          </span>
+          <div class="grid-cells" style={{ gridTemplateColumns: `repeat(${s.meter}, 1fr)` }}>
+            {Array.from({ length: s.meter }, (_, beat) => (
+              <div class="grid-beat" key={beat}>
+                {Array.from({ length: STEPS_PER_BEAT }, (_, i) => {
+                  const st = beat * STEPS_PER_BEAT + i;
+                  const idx = bar * n + st;
+                  const v = pat[inst][idx] ?? 0;
+                  return (
+                    <button
+                      key={i}
+                      class={`grid-cell${i === 0 ? ' is-beat' : ''}${v ? ' is-on' : ''}${bar === playBar && st === playStep ? ' is-play' : ''}`}
+                      aria-label={`${inst} bar ${bar + 1} step ${st + 1}`}
+                      aria-pressed={v > 0}
+                      onClick={() => toggleStep(part, inst, idx)}
+                    />
+                  );
+                })}
+              </div>
             ))}
           </div>
-          <button type="button" class={`pg-mini pg-learn${l ? ' is-rec' : ''}`} aria-pressed={l} onClick={() => (learn.value = !l)}>
-            {l ? 'REC' : 'LEARN'}
-          </button>
-          <button type="button" class="pg-mini" onClick={() => clearPattern(part)}>
-            Clear
-          </button>
-          {part !== 'verse' &&
-            (auto ? (
-              <span class="pg-badge">AUTO</span>
-            ) : (
-              <button type="button" class="pg-mini" onClick={() => resetPartToAuto(part)}>
-                Auto
-              </button>
-            ))}
         </div>
-      </div>
-      <div class="pg-bars-wrap">
-        {Array.from({ length: pat.bars }, (_, bar) => (
-          <div class="pg-bar" key={bar}>
-            {pat.bars === 2 && <span class="pg-barno">{bar + 1}</span>}
-            <div class="pg-rows">
-              {(['kick', 'snare'] as const).map((inst) => (
-                <div class="pg-row" key={inst}>
-                  <span class="pg-inst">{inst === 'kick' ? 'K' : 'S'}</span>
-                  <Cells part={part} inst={inst} vels={pat[inst]} bar={bar} n={n} play={bar === playBar ? playStep : -1} />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      ))}
     </div>
   );
 }
+
+function Tools() {
+  const s = song.value;
+  const part = editPart.value;
+  const pat = resolvePattern(s, part);
+  const auto = isAuto(s, part);
+  const armed = recArmed.value && recPart.value === part;
+  const mode = recMode.value;
+  return (
+    <div class="tools">
+      <button class={`tool rec${armed ? ' is-rec' : ''}`} onClick={toggleRec} aria-pressed={armed}>
+        <i class="rec-dot" />
+        REC
+      </button>
+      <button
+        class="tool mode"
+        onClick={() => (recMode.value = mode === 'replace' ? 'add' : 'replace')}
+        aria-label={`Recording mode: ${mode}`}
+      >
+        {mode === 'replace' ? 'Replace' : 'Add'}
+      </button>
+      <button class="tool" onClick={() => setBars(part, pat.bars === 1 ? 2 : 1)} aria-label="Pattern length">
+        {pat.bars} bar{pat.bars === 2 ? 's' : ''}
+      </button>
+      <span class="tools-spacer" />
+      {part !== 'verse' &&
+        (auto ? (
+          <span class="tool-badge" title="Generated from the Verse until you edit it">AUTO</span>
+        ) : (
+          <button class="tool" onClick={() => resetPartToAuto(part)}>
+            Auto
+          </button>
+        ))}
+      <button class="tool" onClick={() => clearPattern(part)}>
+        Clear
+      </button>
+    </div>
+  );
+}
+
+export function PatternGrid() {
+  return (
+    <section class="pattern">
+      <Sections />
+      <Grid />
+      <Tools />
+    </section>
+  );
+}
+
+export type { PartId };

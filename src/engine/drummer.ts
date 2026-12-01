@@ -38,6 +38,10 @@ export interface DrummerInfo {
   pending: Pending | null;
   /** Whole beats until the pending change lands (1 = it lands on the next downbeat). */
   beatsToChange: number | null;
+  /** Absolute tick of this info, of the bar start, and the bar length in ticks. */
+  tick: number;
+  barStart: number;
+  barLen: number;
 }
 
 export interface DrummerOptions {
@@ -214,6 +218,9 @@ export class Drummer implements EventSource {
       inFill: bar.fillFrom !== null && beat >= bar.fillFrom,
       pending: p,
       beatsToChange: p ? Math.max(0, Math.ceil((p.at - tick) / BEAT)) : null,
+      tick,
+      barStart: bar.start,
+      barLen: len,
     };
   }
 }

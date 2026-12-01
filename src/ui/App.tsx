@@ -1,15 +1,14 @@
 import { useEffect } from 'preact/hooks';
 import { installKeyboard } from '../input/footswitch';
-import { editPart, song, stage, transport } from '../state/store';
+import { editPart, stage, transport } from '../state/store';
 import { BeatCue, CountInOverlay, PartBanner } from './Cues';
-import { FootswitchBar } from './Footswitch';
-import { GrooveChips } from './GrooveChips';
-import { HatsPicker } from './HatsPicker';
-import { KitPicker } from './KitPicker';
 import { Pads } from './Pads';
 import { PatternGrid } from './PatternGrid';
+import { Selectors } from './Selectors';
 import { SongMenu, songMenuOpen } from './SongMenu';
 import { TempoPill } from './TempoPill';
+import { TransportBar } from './Transport';
+import { song } from '../state/store';
 
 function Header() {
   return (
@@ -28,7 +27,7 @@ function Header() {
 
 function Stage() {
   return (
-    <div class="stage">
+    <>
       <div class="stage-top">
         <TempoPill big />
         <button class="stage-exit" onClick={() => (stage.value = false)}>
@@ -37,16 +36,21 @@ function Stage() {
       </div>
       <PartBanner big />
       <BeatCue big />
-      <FootswitchBar big />
-    </div>
+      <Pads />
+      <TransportBar big />
+    </>
   );
 }
 
+/**
+ * One screen, no scrolling. Priority (most → least space): transport buttons, pads, grid,
+ * cues, selectors, header. Pads and transport absorb the leftover height.
+ */
 export function App() {
   useEffect(() => installKeyboard(), []);
   const part = transport.value?.part ?? editPart.value;
   return (
-    <div class="app" style={{ '--part': `var(--${part})` }}>
+    <div class={`app${stage.value ? ' is-stage' : ''}`} style={{ '--part': `var(--${part})` }}>
       {stage.value ? (
         <Stage />
       ) : (
@@ -56,14 +60,10 @@ export function App() {
             <BeatCue />
             <PartBanner />
           </div>
-          <main class="editor">
-            <GrooveChips />
-            <KitPicker />
-            <HatsPicker />
-            <PatternGrid />
-            <Pads />
-          </main>
-          <FootswitchBar />
+          <Selectors />
+          <PatternGrid />
+          <Pads />
+          <TransportBar />
         </>
       )}
       <CountInOverlay />

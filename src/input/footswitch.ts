@@ -1,58 +1,46 @@
-// Maps footswitch gestures (touch bar + keyboard / BT page-turner pedals) to store actions.
-import { PART_IDS, type PartId } from '../domain/model';
-import { partDouble, partHold, partTap, nextPart, startStop, transport } from '../state/store';
+// Maps footswitch gestures (on-screen transport buttons + keyboard / BT pedals) to store actions.
+import { PART_IDS } from '../domain/model';
+import { fill, next, playStop, selectSection, stopNow } from '../state/store';
 import { GestureDetector } from './gestures';
 
-/** Switch ids: a part id, or a virtual switch from a 2-button pedal. */
-type SwitchId = PartId | 'next' | 'prev' | 'fill' | 'startstop';
-
-function currentPart(): PartId | null {
-  return transport.peek()?.part ?? null;
-}
+/** The three switches. Anything a pedal sends is mapped onto these. */
+export type SwitchId = 'play' | 'fill' | 'next';
 
 export const footswitch = new GestureDetector({
   tap(id) {
-    const s = id as SwitchId;
-    if (s === 'next') nextPart(1);
-    else if (s === 'prev') nextPart(-1);
-    else if (s === 'fill') {
-      const p = currentPart();
-      if (p) partTap(p);
-      else startStop();
-    } else if (s === 'startstop') startStop();
-    else partTap(s);
+    if (id === 'play') playStop();
+    else if (id === 'fill') fill();
+    else if (id === 'next') next();
   },
-  hold() {
-    partHold();
+  /** Hold PLAY = stop now; hold FILL / NEXT = ending. */
+  hold(id) {
+    if (id === 'play') stopNow();
+    else playStop();
   },
+  /** Double tap PLAY = stop now (the first tap already queued the ending). */
   double(id) {
-    const s = id as SwitchId;
-    // Double tap stops only on the playing part's switch (or the generic fill/startstop switches).
-    const p = currentPart();
-    if (s === p || s === 'fill' || s === 'startstop') partDouble();
-    else if ((PART_IDS as readonly string[]).includes(s)) partTap(s as PartId);
+    if (id === 'play') stopNow();
+    else if (id === 'fill') fill();
+    else if (id === 'next') next();
   },
 });
 
 /**
  * Keyboard map. Bluetooth page-turner pedals send arrow / PageUp / PageDown keys.
- *  1 2 3          → Verse / Chorus / Bridge switches
- *  → ↓ PageDown   → next part      ← ↑ PageUp → fill (same part)
- *  Space / Enter  → start / ending   Esc → stop now
- * Each key behaves like a footswitch: tap / hold (ending) / double tap.
+ *  Space / Enter      → PLAY (start / ending)     Esc → stop now
+ *  ← ↑ PageUp         → FILL
+ *  → ↓ PageDown       → NEXT
+ *  1 2 3              → select Verse / Chorus / Bridge
  */
 const KEYS: Record<string, SwitchId> = {
-  '1': 'verse',
-  '2': 'chorus',
-  '3': 'bridge',
-  ArrowRight: 'next',
-  ArrowDown: 'next',
-  PageDown: 'next',
+  ' ': 'play',
+  Enter: 'play',
   ArrowLeft: 'fill',
   ArrowUp: 'fill',
   PageUp: 'fill',
-  ' ': 'startstop',
-  Enter: 'startstop',
+  ArrowRight: 'next',
+  ArrowDown: 'next',
+  PageDown: 'next',
 };
 
 export function installKeyboard(): () => void {
@@ -62,10 +50,9 @@ export function installKeyboard(): () => void {
   };
   const down = (e: KeyboardEvent) => {
     if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Escape') {
-      partDouble();
-      return;
-    }
+    if (e.key === 'Escape') return stopNow();
+    const sec = PART_IDS[Number(e.key) - 1];
+    if (sec && /^[123]$/.test(e.key)) return selectSection(sec);
     const id = KEYS[e.key];
     if (!id) return;
     e.preventDefault();

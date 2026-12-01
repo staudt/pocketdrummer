@@ -80,8 +80,9 @@ export function resolveHats(song: Song, part: PartId): HatChoice {
   if (own) return own;
   const v = song.parts.verse.hats ?? DEFAULT_HATS;
   if (part === 'verse') return v;
-  if (part === 'chorus') return v.bank === 'hats' ? { bank: 'ride', index: Math.min(11, v.index + 1) } : { bank: 'ride', index: Math.min(11, v.index + 3) };
-  return { bank: 'hats', index: Math.max(0, v.index - 2) };
+  // Chorus opens up to the ride; Bridge drops back to quarter-note hats.
+  if (part === 'chorus') return v.bank === 'hats' ? { bank: 'ride', index: 2 } : { bank: 'ride', index: Math.min(11, v.index + 3) };
+  return { bank: 'hats', index: 0 };
 }
 
 export function isAuto(song: Song, part: PartId): boolean {
