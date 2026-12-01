@@ -107,11 +107,13 @@ function Tools() {
         REC
       </button>
       <button
-        class="tool mode"
+        class={`tool toggle${mode === 'add' ? ' is-on' : ''}`}
         onClick={() => (recMode.value = mode === 'replace' ? 'add' : 'replace')}
-        aria-label={`Recording mode: ${mode}`}
+        aria-pressed={mode === 'add'}
+        title="Off: recording replaces the pattern. On: recording adds to it."
       >
-        {mode === 'replace' ? 'Replace' : 'Add'}
+        <i class="toggle-sw" />
+        Append
       </button>
       <button class="tool" onClick={() => setBars(part, pat.bars === 1 ? 2 : 1)} aria-label="Pattern length">
         {pat.bars} bar{pat.bars === 2 ? 's' : ''}
