@@ -1,0 +1,97 @@
+{
+  "id": "electro",
+  "name": "Electro",
+  "version": 1,
+  "file": "kit.mp3",
+  "sampleRate": 44100,
+  "sounds": {
+    "kick": {
+      "start": 0.08,
+      "duration": 0.9,
+      "gain": 0.9
+    },
+    "snare": {
+      "start": 1.06,
+      "duration": 0.5,
+      "gain": 0.95
+    },
+    "sidestick": {
+      "start": 1.64,
+      "duration": 0.2,
+      "gain": 0.7
+    },
+    "clap": {
+      "start": 1.92,
+      "duration": 0.45,
+      "gain": 0.8
+    },
+    "hatClosed": {
+      "start": 2.45,
+      "duration": 0.12,
+      "gain": 0.55
+    },
+    "hatPedal": {
+      "start": 2.65,
+      "duration": 0.08,
+      "gain": 0.35
+    },
+    "hatOpen": {
+      "start": 2.81,
+      "duration": 0.45,
+      "gain": 0.5
+    },
+    "ride": {
+      "start": 3.34,
+      "duration": 1.4,
+      "gain": 0.45
+    },
+    "rideBell": {
+      "start": 4.82,
+      "duration": 1.2,
+      "gain": 0.45
+    },
+    "crash": {
+      "start": 6.1,
+      "duration": 1.6,
+      "gain": 0.5
+    },
+    "crash2": {
+      "start": 7.78,
+      "duration": 1,
+      "gain": 0.5
+    },
+    "tomHigh": {
+      "start": 8.86,
+      "duration": 0.6,
+      "gain": 0.7
+    },
+    "tomMid": {
+      "start": 9.54,
+      "duration": 0.7,
+      "gain": 0.7
+    },
+    "tomFloor": {
+      "start": 10.32,
+      "duration": 0.85,
+      "gain": 0.7
+    },
+    "tambourine": {
+      "start": 11.25,
+      "duration": 0.3,
+      "gain": 0.4
+    },
+    "cowbell": {
+      "start": 11.63,
+      "duration": 0.35,
+      "gain": 0.45
+    }
+  },
+  "credits": [
+    {
+      "name": "Pocket Drummer electro synth",
+      "author": "Pocket Drummer project (scripts/build-kits.mjs)",
+      "license": "Original work, synthesized by this repository's code",
+      "url": "scripts/build-kits.mjs"
+    }
+  ]
+}

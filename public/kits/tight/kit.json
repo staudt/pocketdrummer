@@ -1,0 +1,106 @@
+{
+  "id": "tight",
+  "name": "Tight",
+  "version": 1,
+  "file": "kit.mp3",
+  "sampleRate": 44100,
+  "sounds": {
+    "kick": {
+      "start": 0.08,
+      "duration": 0.4,
+      "gain": 0.85
+    },
+    "snare": {
+      "start": 0.56,
+      "duration": 0.38,
+      "gain": 1
+    },
+    "sidestick": {
+      "start": 1.02,
+      "duration": 0.3,
+      "gain": 0.8
+    },
+    "clap": {
+      "start": 1.4,
+      "duration": 0.3507,
+      "gain": 0.75
+    },
+    "hatClosed": {
+      "start": 1.8307,
+      "duration": 0.18,
+      "gain": 0.6
+    },
+    "hatPedal": {
+      "start": 2.0907,
+      "duration": 0.15,
+      "gain": 0.35
+    },
+    "hatOpen": {
+      "start": 2.3207,
+      "duration": 0.55,
+      "gain": 0.5
+    },
+    "ride": {
+      "start": 2.9507,
+      "duration": 0.95,
+      "gain": 0.55
+    },
+    "rideBell": {
+      "start": 3.9807,
+      "duration": 0.9,
+      "gain": 0.5
+    },
+    "crash": {
+      "start": 4.9607,
+      "duration": 1.1,
+      "gain": 0.55
+    },
+    "crash2": {
+      "start": 6.1407,
+      "duration": 0.9,
+      "gain": 0.55
+    },
+    "tomHigh": {
+      "start": 7.1207,
+      "duration": 0.55,
+      "gain": 0.65
+    },
+    "tomMid": {
+      "start": 7.7507,
+      "duration": 0.6,
+      "gain": 0.65
+    },
+    "tomFloor": {
+      "start": 8.4307,
+      "duration": 0.7,
+      "gain": 0.6
+    },
+    "tambourine": {
+      "start": 9.2107,
+      "duration": 0.4,
+      "gain": 0.4
+    },
+    "cowbell": {
+      "start": 9.6907,
+      "duration": 0.4,
+      "gain": 0.4
+    }
+  },
+  "credits": [
+    {
+      "name": "Virtuosity Drums",
+      "author": "Versilian Studios",
+      "license": "CC0-1.0",
+      "url": "https://github.com/sfzinstruments/virtuosity_drums",
+      "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc"
+    },
+    {
+      "name": "Phazite Sounds",
+      "author": "august-byrne",
+      "license": "CC0-1.0",
+      "url": "https://github.com/august-byrne/phazite-sounds",
+      "commit": "bd71faf5035e8aa278ebfe3f4dc68804ae7bc5ca",
+      "note": "clap only"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "kits": [
+    {
+      "id": "virtuosity",
+      "name": "Studio",
+      "path": "kits/virtuosity/kit.json"
+    },
+    {
+      "id": "power",
+      "name": "Power",
+      "path": "kits/power/kit.json"
+    },
+    {
+      "id": "tight",
+      "name": "Tight",
+      "path": "kits/tight/kit.json"
+    },
+    {
+      "id": "perc",
+      "name": "Percussion",
+      "path": "kits/perc/kit.json"
+    },
+    {
+      "id": "electro",
+      "name": "Electro",
+      "path": "kits/electro/kit.json"
+    }
+  ]
+}
