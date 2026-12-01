@@ -1,7 +1,7 @@
 // Visual cues for the guitarist: beat pulse, bar progress, part banner, change countdown.
 import { PART_LABEL, type PartId } from '../domain/model';
 import type { DrummerInfo } from '../engine/drummer';
-import { editPart, recArmed, transport } from '../state/store';
+import { editPart, recState, transport } from '../state/store';
 
 export function statusText(t: DrummerInfo | null, idle: PartId): { main: string; sub: string } {
   if (!t) return { main: PART_LABEL[idle], sub: 'Press PLAY to start' };
@@ -15,7 +15,7 @@ export function statusText(t: DrummerInfo | null, idle: PartId): { main: string;
     return { main: PART_LABEL[t.part], sub: `→ ${PART_LABEL[p.to]} in ${n}` };
   }
   if (t.inFill) return { main: PART_LABEL[t.part], sub: 'Fill' };
-  return { main: PART_LABEL[t.part], sub: recArmed.value ? '● Recording' : `Bar ${t.barInPart + 1}` };
+  return { main: PART_LABEL[t.part], sub: recState.value === 'rec' ? '● Recording' : recState.value === 'wait' ? 'Recording next bar' : `Bar ${t.barInPart + 1}` };
 }
 
 /** Beat dots + big counter + bar progress; the strip flashes on every beat (stronger on 1). */

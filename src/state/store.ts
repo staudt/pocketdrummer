@@ -59,12 +59,20 @@ export const song = computed<Song>(() => songs.value.find((s) => s.id === curren
 export const editPart = signal<PartId>('verse');
 /** Recording mode: replace = clear the section and record one pass; add = overdub until REC is tapped again. */
 export const recMode = signal<'replace' | 'add'>('replace');
-/** REC armed: pad hits are written into `recPart` while it plays. */
-export const recArmed = signal(false);
+/**
+ * Recording state. 'wait' = armed, waiting for the next bar line (or for the section to start);
+ * 'rec' = pad hits are written into `recPart`.
+ */
+export const recState = signal<'off' | 'wait' | 'rec'>('off');
+export const recArmed = computed(() => recState.value !== 'off');
 /** Section being recorded (fixed when REC is armed). */
 export const recPart = signal<PartId>('verse');
-/** Replace mode: tick where the one-pass take ends (null until the section starts playing). */
+/** Tick where the take starts (null until known: the section hasn't started playing yet). */
+let recStart: number | null = null;
+/** Replace mode: tick where the one-pass take ends. */
 let recUntil: number | null = null;
+/** Replace mode: the section is still playing, so clearing waits until just before the take starts. */
+let recClearPending = false;
 /** Transport has been seen running since REC was armed (start() is async, so the first frames may still be stopped). */
 let recSawPlay = false;
 /** Stage mode: big performance view. */
@@ -260,50 +268,81 @@ export function selectSection(p: PartId): void {
   editPart.value = p;
 }
 
-/** REC toggle. Replace mode clears the section now and records one pass (1–2 bars) when it plays. */
+/**
+ * REC toggle. Recording always starts on a bar line: while the section is playing, the next one
+ * (REC shows as waiting until then); otherwise when the section starts. Replace mode clears the
+ * section right as the take starts and records one pass (1–2 bars); add mode overdubs until REC is tapped again.
+ */
 export function toggleRec(): void {
-  if (recArmed.peek()) {
-    recArmed.value = false;
+  if (recState.peek() !== 'off') {
+    recState.value = 'off';
     return;
   }
   const part = editPart.peek();
+  const replace = recMode.peek() === 'replace';
+  const t = transport.peek();
   recPart.value = part;
   recUntil = null;
   recSawPlay = false;
-  recArmed.value = true;
-  if (recMode.peek() === 'replace') clearPattern(part);
+  recState.value = 'wait';
+  if (engine.playing && t && t.part === part && t.state === 'playing') {
+    recStart = t.barStart + t.barLen;
+    recClearPending = replace;
+    return;
+  }
+  // Section isn't audible yet: safe to clear now; the take starts with its first bar.
+  recStart = null;
+  recClearPending = false;
+  if (replace) clearPattern(part);
   if (!engine.playing) void engine.start(part, countIn.peek());
-  else if (transport.peek()?.part !== part) engine.act(part);
+  else if (t?.part !== part) engine.act(part);
 }
 
-/** Pad hit: always plays; while REC is armed and the recorded section is playing, writes it in. */
+function beginTake(start: number, barLen: number): void {
+  const part = recPart.peek();
+  if (recClearPending) clearPattern(part);
+  recClearPending = false;
+  if (recMode.peek() === 'replace') recUntil = start + ownPattern(song.peek(), part).bars * barLen;
+  recState.value = 'rec';
+}
+
+/** Pad hit: always plays; while recording, hits that land inside the take are written in. */
 export function padHit(inst: 'kick' | 'snare'): void {
   const t = transport.peek();
-  if (!recArmed.peek() || !engine.playing || !t || t.part !== recPart.peek() || t.state !== 'playing') {
+  if (recState.peek() === 'off' || recStart === null || !engine.playing || !t || t.part !== recPart.peek() || t.state !== 'playing') {
+    engine.audition(inst);
+    return;
+  }
+  // A slightly early tap on the take's first downbeat counts.
+  if (recState.peek() === 'wait' && t.tick >= recStart - t.barLen / 16) beginTake(recStart, t.barLen);
+  if (recState.peek() !== 'rec') {
     engine.audition(inst);
     return;
   }
   const part = recPart.peek();
   const bars = ownPattern(song.peek(), part).bars;
   const hit = engine.recordHit(inst, bars);
-  if (hit && hit.part === part) setStep(part, hit.sound, hit.index, hit.vel);
+  if (!hit || hit.part !== part || hit.tick < recStart || (recUntil !== null && hit.tick >= recUntil)) return;
+  setStep(part, hit.sound, hit.index, hit.vel);
 }
 
 function trackRecording(t: DrummerInfo | null): void {
-  if (!recArmed.peek()) return;
+  const st = recState.peek();
+  if (st === 'off') return;
   if (!t) {
-    if (recSawPlay) recArmed.value = false;
+    if (recSawPlay) recState.value = 'off';
     return;
   }
   recSawPlay = true;
-  if (recMode.peek() !== 'replace' || t.state !== 'playing' || t.part !== recPart.peek()) return;
-  if (recUntil === null) {
-    const bars = ownPattern(song.peek(), recPart.peek()).bars;
-    // Started on (or just after) a downbeat: that bar counts; mid-bar: the take starts at the next bar.
-    recUntil = t.barStart + (t.barPos < 0.12 ? bars : bars + 1) * t.barLen;
-  } else if (t.tick >= recUntil) {
-    recArmed.value = false;
+  if (t.state !== 'playing' || t.part !== recPart.peek()) return;
+  if (recStart === null) recStart = t.barStart; // section just started: this bar is the first of the take
+  if (st === 'wait') {
+    // Start (and clear) a little before the bar line, before its downbeat is committed to audio.
+    const lead = Math.min(t.barLen / 8, 240);
+    if (engine.committedTick() >= recStart - lead || t.tick >= recStart) beginTake(recStart, t.barLen);
+    return;
   }
+  if (recUntil !== null && t.tick >= recUntil) recState.value = 'off';
 }
 
 // ---- transport polling ------------------------------------------------------------------------

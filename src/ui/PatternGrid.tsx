@@ -5,9 +5,9 @@ import {
   clearPattern,
   editPart,
   nextTarget,
-  recArmed,
   recMode,
   recPart,
+  recState,
   resetPartToAuto,
   selectSection,
   setBars,
@@ -98,13 +98,21 @@ function Tools() {
   const part = editPart.value;
   const pat = resolvePattern(s, part);
   const auto = isAuto(s, part);
-  const armed = recArmed.value && recPart.value === part;
+  const rs = recPart.value === part ? recState.value : 'off';
+  const t = transport.value;
+  const waitBeats = rs === 'wait' && t && t.part === part && t.state === 'playing' ? Math.max(1, Math.ceil((1 - t.barPos) * t.beatsInBar)) : null;
   const mode = recMode.value;
   return (
     <div class="tools">
-      <button class={`tool rec${armed ? ' is-rec' : ''}`} onClick={toggleRec} aria-pressed={armed}>
+      <button
+        class={`tool rec${rs === 'rec' ? ' is-rec' : rs === 'wait' ? ' is-wait' : ''}`}
+        onClick={toggleRec}
+        aria-pressed={rs !== 'off'}
+        aria-label={rs === 'wait' ? 'Recording starts at the next bar; tap to cancel' : 'Record'}
+      >
         <i class="rec-dot" />
         REC
+        {waitBeats !== null && <span class="rec-in">{waitBeats}</span>}
       </button>
       <button
         class={`tool toggle${mode === 'add' ? ' is-on' : ''}`}

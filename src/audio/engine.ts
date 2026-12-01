@@ -22,6 +22,8 @@ export interface RecordedHit {
   part: PartId;
   /** index into the pattern arrays (bar * stepsPerBar + step) */
   index: number;
+  /** quantized tick of the hit (grid position it was written to) */
+  tick: number;
   sound: 'kick' | 'snare';
   vel: number;
 }
@@ -146,6 +148,11 @@ export class DrumEngine {
     return this.scheduler.currentTick(this.latency());
   }
 
+  /** Tick up to which events are already committed to the audio clock. */
+  committedTick(): number {
+    return this.scheduler.scheduledUntil;
+  }
+
   info(): DrummerInfo | null {
     const t = this.currentTick();
     if (t === null || !this.drummer) return null;
@@ -188,7 +195,7 @@ export class DrumEngine {
     }
     // Already heard live: if the grid position is still ahead of the scheduler, don't play it twice.
     if (abs >= this.scheduler.scheduledUntil) d.skipOnce(abs, sound);
-    return { part: bar.part, index: barIdx * n + step, sound, vel: VELOCITY.normal };
+    return { part: bar.part, index: barIdx * n + step, tick: abs, sound, vel: VELOCITY.normal };
   }
 
   subscribe(cb: () => void): () => void {

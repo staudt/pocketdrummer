@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { PART_LABEL } from '../domain/model';
-import { padHit, playing, recArmed, recMode, recPart, transport } from '../state/store';
+import { padHit, playing, recArmed, recMode, recPart, recState, transport } from '../state/store';
 
 type Inst = 'kick' | 'snare';
 
@@ -10,6 +10,7 @@ function hint(): string | null {
   const t = transport.value;
   if (!playing.value || !t || t.state === 'countIn') return `Get ready — recording ${part}`;
   if (t.part !== recPart.value) return `Recording starts when ${part} plays`;
+  if (recState.value === 'wait') return `Recording ${part} from the next bar…`;
   return recMode.value === 'replace' ? `● Recording ${part} — one pass` : `● Adding to ${part} — tap REC to stop`;
 }
 
@@ -25,7 +26,7 @@ export function Pads() {
   };
 
   return (
-    <div class={`pads${recArmed.value ? ' is-rec' : ''}`}>
+    <div class={`pads${recState.value === 'rec' ? ' is-rec' : recArmed.value ? ' is-wait' : ''}`}>
       {(['kick', 'snare'] as const).map((inst) => (
         <button
           key={inst}

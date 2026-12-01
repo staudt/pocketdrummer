@@ -119,6 +119,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); opacity: 0.6; }
 .tool.rec.is-rec { background: var(--rec); border-color: var(--rec); color: #fff; animation: blink 0.6s steps(2, start) infinite alternate; }
 .tool.rec.is-rec .rec-dot { background: #fff; opacity: 1; }
+.tool.rec.is-wait { background: #4a4d55; border-color: #8a8f99; color: #fff; }
+.tool.rec.is-wait .rec-dot { background: #c9ccd2; opacity: 1; animation: blink 0.5s steps(2, start) infinite alternate; }
+.rec-in { min-width: 16px; padding: 0 4px; border-radius: 6px; background: #c9ccd2; color: #111; font: 800 11px var(--font-mono); text-align: center; }
+.pads.is-wait .pad { outline: 2px dashed #8a8f99; outline-offset: -2px; }
+.pads.is-wait .pads-hint { color: #c9ccd2; }
 .tool-badge { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--amber); color: var(--amber); font: 800 10px var(--font-mono); }
 
 /* pads: always visible, take leftover height */
