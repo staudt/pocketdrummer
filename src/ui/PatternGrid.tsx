@@ -1,6 +1,7 @@
 // Section selector + kick/snare grid + recording controls.
 import { PART_IDS, PART_LABEL, STEPS_PER_BEAT, stepsPerBar, type PartId } from '../domain/model';
 import { isAuto, resolvePattern } from '../engine/variations';
+import { Pads } from './Pads';
 import {
   clearPattern,
   cueSection,
@@ -151,6 +152,7 @@ export function PatternGrid() {
       <Sections />
       <Grid />
       <Tools />
+      <Pads />
     </section>
   );
 }

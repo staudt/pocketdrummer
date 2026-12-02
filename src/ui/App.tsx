@@ -2,7 +2,6 @@ import { useEffect } from 'preact/hooks';
 import { installKeyboard } from '../input/footswitch';
 import { editPart, stage, transport } from '../state/store';
 import { BeatCue, CountInOverlay, PartBanner } from './Cues';
-import { Pads } from './Pads';
 import { PatternGrid, Sections } from './PatternGrid';
 import { Selectors } from './Selectors';
 import { SongMenu, songMenuOpen } from './SongMenu';
@@ -62,7 +61,6 @@ export function App() {
           </div>
           <Selectors />
           <PatternGrid />
-          <Pads />
           <TransportBar />
         </>
       )}

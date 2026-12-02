@@ -93,6 +93,7 @@ export function TempoPill({ big = false }: { big?: boolean }) {
     <div
       class={`tempo${big ? ' big' : ''}${collecting.value ? ' collecting' : ''}${dragging.value ? ' dragging' : ''}`}
       role="slider"
+      style={{ '--gx': `${bpm * 6}px` }}
       aria-label="Tempo: drag sideways to change, tap repeatedly for tap tempo, long-press for presets"
       aria-valuenow={bpm}
       aria-valuemin={30}
