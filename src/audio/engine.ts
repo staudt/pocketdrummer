@@ -51,7 +51,12 @@ export class DrumEngine {
       this.scheduler.pump();
       this.checkEnd();
     });
-    onAudioStateChange(() => this.emit());
+    onAudioStateChange(() => {
+      // Phones can suspend/interrupt audio (calls, other apps, power saving). The clock stops with it,
+      // so a running transport would freeze mid-bar: stop cleanly instead.
+      if (getAudioContext().state !== 'running' && this.scheduler.playing) this.stopNow();
+      this.emit();
+    });
   }
 
   /** The song is read live (tempo, patterns, hats, kit changes apply on the fly). */
@@ -167,7 +172,8 @@ export class DrumEngine {
 
   audition(sound: SoundId, vel: number = VELOCITY.normal): void {
     const ready = this.ensureReady();
-    if (this.sampler && this.kitId) this.sampler.audition(sound, vel);
+    // Only play right away when audio is running; otherwise wait for resume so the hit isn't lost.
+    if (this.sampler && this.kitId && getAudioContext().state === 'running') this.sampler.audition(sound, vel);
     else ready.then(() => this.sampler?.audition(sound, vel)).catch(() => {});
   }
 
@@ -209,3 +215,4 @@ export class DrumEngine {
 }
 
 export const engine = new DrumEngine();
+if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__engine = engine;

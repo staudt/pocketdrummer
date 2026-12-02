@@ -15,7 +15,8 @@ export function getAudioContext(): AudioContext {
 /** Call from inside a user-gesture handler (resume() / iOS unlock need the gesture). */
 export function ensureRunning(): Promise<AudioContext> {
   const c = getAudioContext();
-  if (!unlocked) {
+  // iOS needs the silent-buffer unlock again after an interruption, so repeat it whenever not running.
+  if (!unlocked || c.state !== 'running') {
     unlocked = true;
     try {
       const src = c.createBufferSource();

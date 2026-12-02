@@ -43,7 +43,7 @@ function Btn(props: { id: SwitchId; cls?: string; color?: string; aria: string; 
 
 export function TransportBar({ big = false }: { big?: boolean }) {
   const t = transport.value;
-  const playing = t !== null;
+  const playing = t !== null && t.state !== 'ended';
   const p = t?.pending ?? null;
   const n = t?.beatsToChange ?? null;
   const ending = p?.to === 'end';

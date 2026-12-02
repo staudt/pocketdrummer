@@ -241,7 +241,9 @@ export function playStop(): void {
     return;
   }
   const t = transport.peek();
-  if (t?.pending?.to === 'end') engine.stopNow();
+  // After the ending hit (cymbal still ringing out): PLAY starts again.
+  if (t?.state === 'ended') void engine.start(editPart.peek(), countIn.peek());
+  else if (t?.pending?.to === 'end') engine.stopNow();
   else engine.act('end');
 }
 
