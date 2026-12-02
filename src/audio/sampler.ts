@@ -119,15 +119,18 @@ export class Sampler implements NoteSink {
     this.play(this.ctx.currentTime, sound, vel, 1);
   }
 
+  /**
+   * Silence everything now. Fades each voice on its own gain and never automates the master:
+   * mobile Safari can drop the "back to 1" event after a ramp, leaving the whole app muted.
+   */
   stopAll(): void {
     const now = this.ctx.currentTime;
-    const m = this.master.gain;
-    m.cancelScheduledValues(now);
-    m.setValueAtTime(m.value, now);
-    m.linearRampToValueAtTime(0, now + 0.03);
     for (const v of this.voices) {
       try {
-        v.src.stop(now + 0.035);
+        const g = v.gain.gain;
+        g.cancelScheduledValues(now);
+        g.setTargetAtTime(0, now, 0.008);
+        v.src.stop(now + 0.06);
       } catch {
         /* may throw if never started / already stopped */
       }
@@ -141,6 +144,14 @@ export class Sampler implements NoteSink {
     }
     this.clicks.clear();
     this.voices = [];
-    m.setValueAtTime(1, now + 0.04);
+    this.resetMaster();
   }
+
+  /** Make sure the master bus is at full level (defensive; it is never automated). */
+  resetMaster(): void {
+    const m = this.master.gain;
+    m.cancelScheduledValues(0);
+    m.value = 1;
+  }
+
 }

@@ -103,6 +103,16 @@ describe('Drummer', () => {
     expect(notes.filter((n) => n.tick > BAR)).toEqual([]);
   });
 
+  it('after the ending bar (ring-out) it reports ended, never the count-in', () => {
+    const s = song();
+    const d = new Drummer(() => s, { startPart: 'verse', countIn: true });
+    run(d, 0, BAR + 100);
+    d.act('end', BAR + 100);
+    run(d, BAR + 100, 6 * BAR);
+    const info = d.infoAt(d.ended! + 2 * BAR);
+    expect(info.state).toBe('ended');
+  });
+
   it('swing delays the offbeat 8th to the triplet position', () => {
     const s = song({ swing: true });
     const d = new Drummer(() => s, { startPart: 'verse', countIn: false });

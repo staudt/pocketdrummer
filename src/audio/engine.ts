@@ -93,6 +93,7 @@ export class DrumEngine {
     const running = ensureRunning();
     if (!this.sampler) this.sampler = new Sampler(getAudioContext());
     await running;
+    this.sampler.resetMaster();
     await this.useKit(this.getSong().kit);
   }
 

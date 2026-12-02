@@ -200,7 +200,8 @@ export class Drummer implements EventSource {
   }
 
   infoAt(tick: number): DrummerInfo {
-    const bar = this.barAt(Math.max(0, tick)) ?? this.bars[0]!;
+    // Past the last planned bar (ending ring-out): stay on the last bar, never fall back to the count-in.
+    const bar = this.barAt(Math.max(0, tick)) ?? (tick < 0 ? this.bars[0]! : this.last());
     const len = this.barLen(bar);
     const inBar = Math.max(0, Math.min(len - 1e-6, tick - bar.start));
     const beat = Math.floor(inBar / BEAT);
