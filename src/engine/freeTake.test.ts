@@ -19,7 +19,7 @@ const on = (arr: number[]) => arr.flatMap((v, i) => (v ? [i] : []));
 describe('free take', () => {
   for (const bpm of [72, 92, 120, 145]) {
     it(`finds ${bpm} BPM and the rock pattern from 2 sloppy bars`, () => {
-      const r = analyzeTake(take(bpm, rock(2)), 4)!;
+      const r = analyzeTake(take(bpm, rock(2)), 4, 1)!;
       expect(Math.abs(r.bpm - bpm)).toBeLessThanOrEqual(1);
       expect(r.pattern.bars).toBe(1);
       expect(on(r.pattern.kick)).toEqual([0, 8, 10]);
@@ -27,25 +27,37 @@ describe('free take', () => {
     });
   }
 
-  it('keeps two different bars as a 2-bar pattern', () => {
+  it('keeps the last bars when played too long, ignoring the landing downbeat', () => {
+    const steps: [number, 'kick' | 'snare'][] = [
+      [0, 'kick'], [4, 'snare'], [8, 'kick'], [12, 'snare'],
+      [16, 'kick'], [20, 'snare'], [22, 'kick'], [24, 'kick'], [28, 'snare'],
+      [32, 'kick'],
+    ];
+    const r = analyzeTake(take(100, steps), 4, 1)!;
+    expect(r.bpm).toBe(100);
+    expect(r.pattern.bars).toBe(1);
+    expect(on(r.pattern.kick)).toEqual([0, 6, 8]);
+    expect(on(r.pattern.snare)).toEqual([4, 12]);
+  });
+
+  it('respects 2 bars', () => {
     const steps: [number, 'kick' | 'snare'][] = [
       [0, 'kick'], [4, 'snare'], [8, 'kick'], [12, 'snare'],
       [16, 'kick'], [20, 'snare'], [22, 'kick'], [24, 'kick'], [28, 'snare'],
     ];
-    const r = analyzeTake(take(100, steps), 4)!;
-    expect(r.bpm).toBe(100);
+    const r = analyzeTake(take(100, steps), 4, 2)!;
     expect(r.pattern.bars).toBe(2);
     expect(on(r.pattern.kick)).toEqual([0, 8, 16, 22, 24]);
   });
 
-  it('forced tempo (½× / 2×) re-quantizes', () => {
-    const hits = take(90, rock(2), 0);
-    const half = analyzeTake(hits, 4, 45)!;
-    expect(half.bpm).toBe(45);
-    expect(on(half.pattern.snare)).toEqual([2, 6, 10, 14]);
+  it('repeats a take that fills half the space', () => {
+    const r = analyzeTake(take(96, rock(1)), 4, 2)!;
+    expect(r.bpm).toBe(96);
+    expect(on(r.pattern.kick)).toEqual([0, 8, 10, 16, 24, 26]);
+    expect(on(r.pattern.snare)).toEqual([4, 12, 20, 28]);
   });
 
   it('needs a few hits', () => {
-    expect(analyzeTake(take(100, [[0, 'kick'], [4, 'snare']]), 4)).toBeNull();
+    expect(analyzeTake(take(100, [[0, 'kick'], [4, 'snare']]), 4, 1)).toBeNull();
   });
 });

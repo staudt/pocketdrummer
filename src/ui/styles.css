@@ -125,10 +125,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .pads.is-wait .pad { outline: 2px dashed #8a8f99; outline-offset: -2px; }
 .pads.is-wait .pads-hint { color: #c9ccd2; }
 .take { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 12px; background: rgba(10,11,13,0.92); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,0.5); white-space: nowrap; z-index: 2; }
-.take-bpm { font: 600 13px var(--font-ui); color: var(--muted); margin-right: 4px; }
-.take-bpm b { font: 800 18px var(--font-mono); color: var(--amber); }
-.take-btn { min-width: 44px; height: 36px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 800 14px var(--font-mono); }
-.take-x { width: 36px; height: 36px; color: var(--muted); }
 .take-err { padding: 8px 14px; color: var(--rec); font: 700 13px var(--font-ui); }
 .tool-badge { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--amber); color: var(--amber); font: 800 10px var(--font-mono); }
 

@@ -87,8 +87,8 @@ export const recMode = signal<'replace' | 'add'>('replace');
 export const recState = signal<'off' | 'wait' | 'rec' | 'free'>('off');
 /** Free recording (started while stopped): hits so far. */
 export const freeHits = signal<TakeHit[]>([]);
-/** Result of the last free take, for the ½× / 2× fix-up (or an error message). */
-export const takeResult = signal<{ bpm: number; part: PartId; hits: TakeHit[] } | { error: string } | null>(null);
+/** A free take that couldn't be used (shown briefly over the pads). */
+export const takeResult = signal<{ error: string } | null>(null);
 export const recArmed = computed(() => recState.value !== 'off');
 /** Section being recorded (fixed when REC is armed). */
 export const recPart = signal<PartId>('verse');
@@ -352,16 +352,7 @@ let takeTimer: ReturnType<typeof setTimeout> | null = null;
 function showTake(r: typeof takeResult.value): void {
   takeResult.value = r;
   if (takeTimer) clearTimeout(takeTimer);
-  takeTimer = r ? setTimeout(() => (takeResult.value = null), 'error' in r ? 4000 : 15000) : null;
-}
-
-function applyTake(part: PartId, hits: TakeHit[], forceBpm?: number): boolean {
-  const s = song.peek();
-  const r = analyzeTake(hits, s.meter, forceBpm);
-  if (!r) return false;
-  updateSong((x) => ({ ...x, bpm: r.bpm, parts: { ...x.parts, [part]: { ...x.parts[part], pattern: r.pattern } } }));
-  showTake({ bpm: r.bpm, part, hits });
-  return true;
+  takeTimer = r ? setTimeout(() => (takeResult.value = null), 4000) : null;
 }
 
 /** End the free take: detect tempo + pattern, write it to the section and play it back. */
@@ -369,25 +360,14 @@ export function finishFree(): void {
   recState.value = 'off';
   const hits = freeHits.peek();
   const part = recPart.peek();
-  if (hits.length < MIN_TAKE_HITS || !applyTake(part, hits)) {
+  const r = hits.length >= MIN_TAKE_HITS ? analyzeTake(hits, song.peek().meter, ownPattern(song.peek(), part).bars) : null;
+  if (!r) {
     showTake(hits.length ? { error: `Need at least ${MIN_TAKE_HITS} hits — try again` } : null);
     return;
   }
+  updateSong((x) => ({ ...x, bpm: r.bpm, parts: { ...x.parts, [part]: { ...x.parts[part], pattern: r.pattern } } }));
   editPart.value = part;
   void engine.start(part, false);
-}
-
-/** Fix a ½× / 2× tempo guess: re-quantize the same take at the new tempo. */
-export function scaleTake(factor: 0.5 | 2): void {
-  const r = takeResult.peek();
-  if (!r || 'error' in r) return;
-  const bpm = Math.round(r.bpm * factor);
-  if (bpm < PATTERN_LIMITS.minBpm || bpm > PATTERN_LIMITS.maxBpm) return;
-  applyTake(r.part, r.hits, bpm);
-}
-
-export function dismissTake(): void {
-  showTake(null);
 }
 
 // Stopped, not recording: steady KICK taps (4+) set the tempo, like tap tempo on the big pad.

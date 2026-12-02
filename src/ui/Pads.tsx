@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { PART_LABEL } from '../domain/model';
-import { dismissTake, freeHits, padHit, playing, recArmed, recMode, recPart, recState, scaleTake, takeResult, transport } from '../state/store';
+import { freeHits, padHit, playing, recArmed, recMode, recPart, recState, takeResult, transport } from '../state/store';
 
 type Inst = 'kick' | 'snare';
 
@@ -18,21 +18,11 @@ function hint(): string | null {
   return recMode.value === 'replace' ? `● Recording ${part} — one pass` : `● Adding to ${part} — tap REC to stop`;
 }
 
-/** After a free take: detected tempo, with ½× / 2× to fix a wrong guess. */
+/** A free take that couldn't be used. */
 function TakeToast() {
   const r = takeResult.value;
   if (!r || recState.value === 'free') return null;
-  if ('error' in r) return <div class="take take-err">{r.error}</div>;
-  return (
-    <div class="take" role="status">
-      <span class="take-bpm">
-        <b>{r.bpm}</b> BPM
-      </span>
-      <button type="button" class="take-btn" onClick={() => scaleTake(0.5)} aria-label="Half tempo">½×</button>
-      <button type="button" class="take-btn" onClick={() => scaleTake(2)} aria-label="Double tempo">2×</button>
-      <button type="button" class="take-x" onClick={dismissTake} aria-label="Dismiss">✕</button>
-    </div>
-  );
+  return <div class="take take-err">{r.error}</div>;
 }
 
 export function Pads() {

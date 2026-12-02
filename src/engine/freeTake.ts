@@ -93,35 +93,34 @@ export function detectBpm(hits: readonly TakeHit[], meter: Meter): number | null
   return Math.round(Math.max(PATTERN_LIMITS.minBpm, Math.min(PATTERN_LIMITS.maxBpm, bpm)));
 }
 
-/** Quantize the take at `bpm` into a 1- or 2-bar pattern (later repeats are merged in). */
-export function takePattern(hits: readonly TakeHit[], bpm: number, meter: Meter): Pattern {
+/**
+ * Quantize the take at `bpm` into a pattern of `bars` bars (the section's selected length).
+ * - Played longer: keep the last `bars` bars (a lone hit on the final downbeat is the "landing", ignored).
+ * - Played half the space or less: repeat it to fill.
+ */
+export function takePattern(hits: readonly TakeHit[], bpm: number, meter: Meter, bars: 1 | 2): Pattern {
   const bar = stepsPerBar(meter);
-  if (!hits.length) return emptyPattern(meter, 1);
-  // Fit the grid origin so the first hit is beat 1 but drift is spread over the take.
-  const ks = positions(hits, bpm, hits[0]!.t);
-  const last = Math.max(...ks);
-  const played = Math.floor(last / bar) + 1;
-  const key = (b: number, inst: 'kick' | 'snare') =>
-    ks
-      .map((k, i) => (Math.floor(k / bar) === b && hits[i]!.inst === inst ? k % bar : -1))
-      .filter((x) => x >= 0)
-      .sort((a, b2) => a - b2)
-      .join(',');
-  // Two bars only when the second bar really differs from the first.
-  const twoBars = played >= 2 && (key(0, 'kick') !== key(1, 'kick') || key(0, 'snare') !== key(1, 'snare'));
-  const bars: 1 | 2 = twoBars ? 2 : 1;
+  const span = bar * bars;
   const p = emptyPattern(meter, bars);
-  const len = bar * bars;
-  ks.forEach((k, i) => {
-    const idx = k % len;
-    p[hits[i]!.inst][idx] = VELOCITY.normal;
-  });
+  if (!hits.length) return p;
+  let notes = positions(hits, bpm, hits[0]!.t).map((k, i) => ({ k, inst: hits[i]!.inst }));
+  const lastBar = Math.floor(Math.max(...notes.map((n) => n.k)) / bar);
+  if (lastBar > 0 && notes.every((n) => Math.floor(n.k / bar) < lastBar || n.k % bar === 0)) {
+    notes = notes.filter((n) => Math.floor(n.k / bar) < lastBar);
+  }
+  const playedBars = Math.floor(Math.max(...notes.map((n) => n.k)) / bar) + 1;
+  const from = Math.max(0, playedBars - bars) * bar;
+  notes = notes.filter((n) => n.k >= from).map((n) => ({ ...n, k: n.k - from }));
+  const last = Math.max(...notes.map((n) => n.k));
+  const tile = last < span / 2 ? span / 2 : span;
+  for (const n of notes) {
+    for (let k = n.k % tile; k < span; k += tile) p[n.inst][k] = VELOCITY.normal;
+  }
   return p;
 }
 
-export function analyzeTake(hits: readonly TakeHit[], meter: Meter, forceBpm?: number): TakeResult | null {
-  const bpm = forceBpm ?? detectBpm(hits, meter);
+export function analyzeTake(hits: readonly TakeHit[], meter: Meter, bars: 1 | 2): TakeResult | null {
+  const bpm = detectBpm(hits, meter);
   if (bpm === null) return null;
-  return { bpm, pattern: takePattern(hits, bpm, meter) };
+  return { bpm, pattern: takePattern(hits, bpm, meter, bars) };
 }
-
