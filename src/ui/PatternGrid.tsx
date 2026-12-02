@@ -5,6 +5,7 @@ import {
   clearPattern,
   editPart,
   nextTarget,
+  playing,
   recMode,
   recPart,
   recState,
@@ -105,10 +106,10 @@ function Tools() {
   return (
     <div class="tools">
       <button
-        class={`tool rec${rs === 'rec' ? ' is-rec' : rs === 'wait' ? ' is-wait' : ''}`}
+        class={`tool rec${rs === 'rec' || rs === 'free' ? ' is-rec' : rs === 'wait' ? ' is-wait' : ''}`}
         onClick={toggleRec}
         aria-pressed={rs !== 'off'}
-        aria-label={rs === 'wait' ? 'Recording starts at the next bar; tap to cancel' : 'Record'}
+        aria-label={rs === 'wait' ? 'Recording starts at the next bar; tap to cancel' : rs === 'free' ? 'Finish free recording' : playing.value ? 'Record (from the next bar)' : 'Free record: play at your tempo'}
       >
         <i class="rec-dot" />
         REC

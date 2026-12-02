@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { registerTap, TAP_RESET_MS } from '../input/tapTempo';
-import { setBpm, song } from '../state/store';
+import { padTempo, setBpm, song } from '../state/store';
 
 const DEAD_PX = 6;
 const PX_PER_BPM = 6;
@@ -105,7 +105,7 @@ export function TempoPill({ big = false }: { big?: boolean }) {
       <span class="tp-chev l" aria-hidden="true">‹</span>
       <span class="tp-num">{collecting.value && taps.length < 3 ? 'TAP' : `♩ ${bpm}`}</span>
       <span class="tp-chev r" aria-hidden="true">›</span>
-      {pulse.value > 0 && <i class="tp-flash" key={pulse.value} />}
+      {pulse.value + padTempo.value > 0 && <i class="tp-flash" key={`${pulse.value}-${padTempo.value}`} />}
     </div>
   );
 }

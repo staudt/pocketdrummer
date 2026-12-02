@@ -1,10 +1,10 @@
 // Visual cues for the guitarist: beat pulse, bar progress, part banner, change countdown.
 import { PART_LABEL, type PartId } from '../domain/model';
 import type { DrummerInfo } from '../engine/drummer';
-import { editPart, recState, transport } from '../state/store';
+import { editPart, recPart, recState, transport } from '../state/store';
 
 export function statusText(t: DrummerInfo | null, idle: PartId): { main: string; sub: string } {
-  if (!t) return { main: PART_LABEL[idle], sub: 'Press PLAY to start' };
+  if (!t) return recState.value === 'free' ? { main: PART_LABEL[recPart.value], sub: '● Free recording' } : { main: PART_LABEL[idle], sub: 'Press PLAY · or REC to play freely' };
   const p = t.pending;
   if (t.state === 'countIn') return { main: PART_LABEL[t.part], sub: 'Count-in' };
   if (t.state === 'ended' || (t.state === 'ending' && !p)) return { main: 'End', sub: '' };

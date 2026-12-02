@@ -4,6 +4,8 @@ import { DrumEngine, engine } from '../audio/engine';
 import { emptyPattern, PART_IDS, stepsPerBar, type HatChoice, type Meter, type PartId, type Pattern, type Song } from '../domain/model';
 import { PATTERN_LIMITS, VELOCITY } from '../domain/types';
 import type { DrummerInfo } from '../engine/drummer';
+import { analyzeTake, MIN_TAKE_HITS, type TakeHit } from '../engine/freeTake';
+import { registerTap } from '../input/tapTempo';
 import { HAT_PATTERNS, RIDE_PATTERNS, V1_HAT_NAMES, V1_RIDE_NAMES } from '../data/hats';
 import { DEFAULT_HATS, defaultPattern, fitPattern, resolvePattern } from '../engine/variations';
 
@@ -82,7 +84,11 @@ export const recMode = signal<'replace' | 'add'>('replace');
  * Recording state. 'wait' = armed, waiting for the next bar line (or for the section to start);
  * 'rec' = pad hits are written into `recPart`.
  */
-export const recState = signal<'off' | 'wait' | 'rec'>('off');
+export const recState = signal<'off' | 'wait' | 'rec' | 'free'>('off');
+/** Free recording (started while stopped): hits so far. */
+export const freeHits = signal<TakeHit[]>([]);
+/** Result of the last free take, for the ½× / 2× fix-up (or an error message). */
+export const takeResult = signal<{ bpm: number; part: PartId; hits: TakeHit[] } | { error: string } | null>(null);
 export const recArmed = computed(() => recState.value !== 'off');
 /** Section being recorded (fixed when REC is armed). */
 export const recPart = signal<PartId>('verse');
@@ -255,6 +261,7 @@ export function nextTarget(t: DrummerInfo | null = transport.peek(), sel: PartId
 
 /** PLAY: stopped → count-in + start the selected section; playing → ending (fill + crash). */
 export function playStop(): void {
+  if (recState.peek() === 'free') return finishFree();
   if (!engine.playing) {
     void engine.start(editPart.peek(), countIn.peek());
     return;
@@ -268,6 +275,7 @@ export function playStop(): void {
 
 /** Stop immediately (double tap PLAY, Esc). */
 export function stopNow(): void {
+  if (recState.peek() === 'free') recState.value = 'off';
   engine.stopNow();
 }
 
@@ -295,11 +303,22 @@ export function selectSection(p: PartId): void {
  * section right as the take starts and records one pass (1–2 bars); add mode overdubs until REC is tapped again.
  */
 export function toggleRec(): void {
-  if (recState.peek() !== 'off') {
+  const st = recState.peek();
+  if (st === 'free') return finishFree();
+  if (st !== 'off') {
     recState.value = 'off';
     return;
   }
   const part = editPart.peek();
+  if (!engine.playing) {
+    // Stopped: free recording. No click; the player sets the tempo, the first hit is beat 1.
+    recPart.value = part;
+    freeHits.value = [];
+    showTake(null);
+    recState.value = 'free';
+    void engine.ensureReady();
+    return;
+  }
   const replace = recMode.peek() === 'replace';
   const t = transport.peek();
   recPart.value = part;
@@ -327,9 +346,79 @@ function beginTake(start: number, barLen: number): void {
   recState.value = 'rec';
 }
 
+// ---- free recording --------------------------------------------------------------------------
+
+let takeTimer: ReturnType<typeof setTimeout> | null = null;
+function showTake(r: typeof takeResult.value): void {
+  takeResult.value = r;
+  if (takeTimer) clearTimeout(takeTimer);
+  takeTimer = r ? setTimeout(() => (takeResult.value = null), 'error' in r ? 4000 : 15000) : null;
+}
+
+function applyTake(part: PartId, hits: TakeHit[], forceBpm?: number): boolean {
+  const s = song.peek();
+  const r = analyzeTake(hits, s.meter, forceBpm);
+  if (!r) return false;
+  updateSong((x) => ({ ...x, bpm: r.bpm, parts: { ...x.parts, [part]: { ...x.parts[part], pattern: r.pattern } } }));
+  showTake({ bpm: r.bpm, part, hits });
+  return true;
+}
+
+/** End the free take: detect tempo + pattern, write it to the section and play it back. */
+export function finishFree(): void {
+  recState.value = 'off';
+  const hits = freeHits.peek();
+  const part = recPart.peek();
+  if (hits.length < MIN_TAKE_HITS || !applyTake(part, hits)) {
+    showTake(hits.length ? { error: `Need at least ${MIN_TAKE_HITS} hits — try again` } : null);
+    return;
+  }
+  editPart.value = part;
+  void engine.start(part, false);
+}
+
+/** Fix a ½× / 2× tempo guess: re-quantize the same take at the new tempo. */
+export function scaleTake(factor: 0.5 | 2): void {
+  const r = takeResult.peek();
+  if (!r || 'error' in r) return;
+  const bpm = Math.round(r.bpm * factor);
+  if (bpm < PATTERN_LIMITS.minBpm || bpm > PATTERN_LIMITS.maxBpm) return;
+  applyTake(r.part, r.hits, bpm);
+}
+
+export function dismissTake(): void {
+  showTake(null);
+}
+
+// Stopped, not recording: steady KICK taps (4+) set the tempo, like tap tempo on the big pad.
+let padTaps: number[] = [];
+export const padTempo = signal(0);
+function padTempoTap(): void {
+  const now = performance.now();
+  const r = registerTap(padTaps, now);
+  padTaps = r.taps;
+  if (r.bpm === null || padTaps.length < 4) return;
+  const gaps = padTaps.slice(1).map((x, i) => x - padTaps[i]!);
+  const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  if (gaps.some((g) => Math.abs(g - avg) > avg * 0.15)) return;
+  setBpm(r.bpm);
+  padTempo.value++;
+}
+
 /** Pad hit: always plays; while recording, hits that land inside the take are written in. */
 export function padHit(inst: 'kick' | 'snare'): void {
   const t = transport.peek();
+  if (recState.peek() === 'free') {
+    engine.audition(inst);
+    freeHits.value = [...freeHits.peek(), { t: performance.now() / 1000, inst }];
+    return;
+  }
+  if (!engine.playing && recState.peek() === 'off') {
+    engine.audition(inst);
+    if (inst === 'kick') padTempoTap();
+    else padTaps = [];
+    return;
+  }
   if (recState.peek() === 'off' || recStart === null || !engine.playing || !t || t.part !== recPart.peek() || t.state !== 'playing') {
     engine.audition(inst);
     return;
@@ -349,7 +438,7 @@ export function padHit(inst: 'kick' | 'snare'): void {
 
 function trackRecording(t: DrummerInfo | null): void {
   const st = recState.peek();
-  if (st === 'off') return;
+  if (st === 'off' || st === 'free') return;
   if (!t) {
     if (recSawPlay) recState.value = 'off';
     return;
