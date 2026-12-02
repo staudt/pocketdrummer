@@ -3,7 +3,7 @@ import { installKeyboard } from '../input/footswitch';
 import { editPart, stage, transport } from '../state/store';
 import { BeatCue, CountInOverlay, PartBanner } from './Cues';
 import { Pads } from './Pads';
-import { PatternGrid } from './PatternGrid';
+import { PatternGrid, Sections } from './PatternGrid';
 import { Selectors } from './Selectors';
 import { SongMenu, songMenuOpen } from './SongMenu';
 import { TempoPill } from './TempoPill';
@@ -36,7 +36,7 @@ function Stage() {
       </div>
       <PartBanner big />
       <BeatCue big />
-      <Pads />
+      <Sections live />
       <TransportBar big />
     </>
   );

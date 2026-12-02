@@ -29,3 +29,11 @@ button { font-family: inherit; }
 .songmenu-btn.is-danger { color: var(--rec); }
 .songmenu-btn:disabled { opacity: .35; cursor: default; }
 .songmenu-toggle.is-on { border-color: var(--amber); }
+
+/* ---- mix ---- */
+.mix { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); }
+.mix-title { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.mix-row { display: grid; grid-template-columns: 1fr 1.6fr 44px; align-items: center; gap: 10px; min-height: 40px; }
+.mix-label { font-size: 14px; font-weight: 600; }
+.mix-row input[type=range] { width: 100%; accent-color: var(--amber); height: 28px; }
+.mix-val { font: 700 13px var(--font-mono); color: var(--muted); text-align: right; }

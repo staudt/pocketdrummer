@@ -115,8 +115,8 @@ export class Sampler implements NoteSink {
     osc.stop(time + 0.045);
   }
 
-  audition(sound: SoundId, vel: number = VELOCITY.normal): void {
-    this.play(this.ctx.currentTime, sound, vel, 1);
+  audition(sound: SoundId, vel: number = VELOCITY.normal, gain = 1): void {
+    this.play(this.ctx.currentTime, sound, vel, gain);
   }
 
   /**

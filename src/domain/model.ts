@@ -85,3 +85,12 @@ export function emptyPattern(meter: Meter, bars: 1 | 2 = 1): Pattern {
   const n = stepsPerBar(meter) * bars;
   return { bars, kick: new Array<number>(n).fill(0), snare: new Array<number>(n).fill(0) };
 }
+
+/** Level per instrument group, 0..1 (app-wide, persisted). */
+export interface Mix {
+  kick: number;
+  snare: number;
+  hats: number;
+}
+export const DEFAULT_MIX: Mix = { kick: 1, snare: 1, hats: 0.75 };
+export type MixGroup = keyof Mix;

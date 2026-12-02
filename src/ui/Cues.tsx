@@ -4,7 +4,7 @@ import type { DrummerInfo } from '../engine/drummer';
 import { editPart, recPart, recState, transport } from '../state/store';
 
 export function statusText(t: DrummerInfo | null, idle: PartId): { main: string; sub: string } {
-  if (!t) return recState.value === 'free' ? { main: PART_LABEL[recPart.value], sub: '● Free recording' } : { main: PART_LABEL[idle], sub: 'Press PLAY · or REC to play freely' };
+  if (!t) return recState.value === 'free' ? { main: PART_LABEL[recPart.value], sub: '● Free recording' } : { main: PART_LABEL[idle], sub: 'PLAY to start · REC to jam' };
   const p = t.pending;
   if (t.state === 'countIn') return { main: PART_LABEL[t.part], sub: 'Count-in' };
   if (t.state === 'ended' || (t.state === 'ending' && !p)) return { main: 'End', sub: '' };

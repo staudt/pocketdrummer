@@ -11,6 +11,21 @@ import { ensureRunning, getAudioContext, onAudioStateChange } from './context';
 import { loadKit, type LoadedKit } from './kitLoader';
 import { Sampler } from './sampler';
 import type { KitIndex } from './types';
+import { DEFAULT_MIX, type Mix, type MixGroup } from '../domain/model';
+
+/** Which mix fader each sound follows. */
+const MIX_GROUP: Partial<Record<SoundId, MixGroup>> = {
+  kick: 'kick',
+  hatClosed: 'hats',
+  hatPedal: 'hats',
+  hatOpen: 'hats',
+  ride: 'hats',
+  rideBell: 'hats',
+  crash: 'hats',
+  crash2: 'hats',
+  tambourine: 'hats',
+  cowbell: 'hats',
+};
 
 /** Seconds after the final crash before the engine stops itself. */
 const RING_OUT = 2.5;
@@ -42,7 +57,7 @@ export class DrumEngine {
 
   constructor() {
     const sink: NoteSink = {
-      play: (time, sound, vel, gain) => this.sampler?.play(time, sound, vel, gain),
+      play: (time, sound, vel, gain) => this.sampler?.play(time, sound, vel, gain * this.level(sound)),
       stopAll: () => this.sampler?.stopAll(),
     };
     this.scheduler = new Scheduler({ clock: { now: () => getAudioContext().currentTime }, sink, source: silent });
@@ -57,6 +72,17 @@ export class DrumEngine {
       if (getAudioContext().state !== 'running' && this.scheduler.playing) this.stopNow();
       this.emit();
     });
+  }
+
+  private getMix: () => Mix = () => DEFAULT_MIX;
+
+  /** Instrument levels (read live, applied as notes are scheduled). */
+  bindMix(getMix: () => Mix): void {
+    this.getMix = getMix;
+  }
+
+  private level(sound: string): number {
+    return this.getMix()[MIX_GROUP[sound as SoundId] ?? 'snare'];
   }
 
   /** The song is read live (tempo, patterns, hats, kit changes apply on the fly). */
@@ -174,8 +200,8 @@ export class DrumEngine {
   audition(sound: SoundId, vel: number = VELOCITY.normal): void {
     const ready = this.ensureReady();
     // Only play right away when audio is running; otherwise wait for resume so the hit isn't lost.
-    if (this.sampler && this.kitId && getAudioContext().state === 'running') this.sampler.audition(sound, vel);
-    else ready.then(() => this.sampler?.audition(sound, vel)).catch(() => {});
+    if (this.sampler && this.kitId && getAudioContext().state === 'running') this.sampler.audition(sound, vel, this.level(sound));
+    else ready.then(() => this.sampler?.audition(sound, vel, this.level(sound))).catch(() => {});
   }
 
   /**

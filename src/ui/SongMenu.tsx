@@ -1,7 +1,9 @@
 import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import type { Song } from '../domain/model';
-import { addSong, countIn, currentId, deleteSong, duplicateSong, migrateHats, renameSong, selectSong, song, songs } from '../state/store';
+import { engine } from '../audio/engine';
+import type { Mix } from '../domain/model';
+import { addSong, countIn, currentId, deleteSong, duplicateSong, migrateHats, mix, renameSong, selectSong, setMix, song, songs } from '../state/store';
 
 export const songMenuOpen = signal(false);
 
@@ -49,6 +51,37 @@ async function importFile(file: File): Promise<void> {
   } catch {
     alert('Could not import: not a valid Pocket Drummer songs file.');
   }
+}
+
+const FADERS: readonly { group: keyof Mix; label: string; sound: 'kick' | 'snare' | 'hatClosed' }[] = [
+  { group: 'kick', label: 'Kick', sound: 'kick' },
+  { group: 'snare', label: 'Snare & toms', sound: 'snare' },
+  { group: 'hats', label: 'Hats, ride & cymbals', sound: 'hatClosed' },
+];
+
+/** Instrument levels; releasing a fader plays that sound at the new level. */
+function MixPanel() {
+  const m = mix.value;
+  return (
+    <section class="mix" aria-label="Mix">
+      <h3 class="mix-title">Mix</h3>
+      {FADERS.map((f) => (
+        <label class="mix-row" key={f.group}>
+          <span class="mix-label">{f.label}</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(m[f.group] * 100)}
+            onInput={(e) => setMix(f.group, Number(e.currentTarget.value) / 100)}
+            onChange={() => engine.audition(f.sound)}
+          />
+          <span class="mix-val">{Math.round(m[f.group] * 100)}%</span>
+        </label>
+      ))}
+    </section>
+  );
 }
 
 export function SongMenu() {
@@ -119,6 +152,7 @@ export function SongMenu() {
         >
           Count-in: {countIn.value ? 'On' : 'Off'}
         </button>
+        <MixPanel />
         <div class="songmenu-actions">
           <button type="button" class="songmenu-btn" onClick={exportSongs}>Export</button>
           <button type="button" class="songmenu-btn" onClick={() => fileRef.current?.click()}>Import</button>

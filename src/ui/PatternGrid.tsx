@@ -3,6 +3,7 @@ import { PART_IDS, PART_LABEL, STEPS_PER_BEAT, stepsPerBar, type PartId } from '
 import { isAuto, resolvePattern } from '../engine/variations';
 import {
   clearPattern,
+  cueSection,
   editPart,
   nextTarget,
   playing,
@@ -18,12 +19,13 @@ import {
   transport,
 } from '../state/store';
 
-function Sections() {
+/** Section tabs. In stage mode (`live`) they're big and a tap while playing switches right away (fill → section). */
+export function Sections({ live = false }: { live?: boolean }) {
   const t = transport.value;
   const sel = editPart.value;
   const target = t ? nextTarget(t, sel) : null;
   return (
-    <div class="sec" role="tablist" aria-label="Section">
+    <div class={`sec${live ? ' live' : ''}`} role="tablist" aria-label="Section">
       {PART_IDS.map((p) => {
         const isPlaying = t?.part === p && t.state !== 'countIn';
         const isNext = !!t && target === p && t.part !== p;
@@ -34,7 +36,7 @@ function Sections() {
             aria-selected={p === sel}
             class={`sec-tab${p === sel ? ' is-sel' : ''}${isPlaying ? ' is-playing' : ''}${isNext ? ' is-next' : ''}`}
             style={{ '--c': `var(--${p})` }}
-            onClick={() => selectSection(p)}
+            onClick={() => (live ? cueSection(p) : selectSection(p))}
           >
             <i class="sec-dot" />
             {PART_LABEL[p]}

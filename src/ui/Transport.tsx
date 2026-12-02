@@ -58,11 +58,6 @@ export function TransportBar({ big = false }: { big?: boolean }) {
         <span class="tb-label">{ending ? 'ENDING' : playing ? 'STOP' : 'PLAY'}</span>
         {ending && n !== null && <span class="tb-badge">{n}</span>}
       </Btn>
-      <Btn id="fill" cls={filling ? 'is-pending' : ''} color={t ? `var(--${t.part})` : undefined} aria="Fill">
-        <span class="tb-icon">{ICON.fill}</span>
-        <span class="tb-label">FILL</span>
-        {filling && n !== null && <span class="tb-badge">{n}</span>}
-      </Btn>
       <Btn id="next" cls={switching ? 'is-pending' : ''} color={`var(--${playing ? target : editPart.value})`} aria={`Next: fill then switch to ${PART_LABEL[target]}`}>
         <span class="tb-icon">{ICON.next}</span>
         <span class="tb-label">
@@ -70,6 +65,11 @@ export function TransportBar({ big = false }: { big?: boolean }) {
           <small>{PART_LABEL[playing ? target : editPart.value]}</small>
         </span>
         {switching && n !== null && <span class="tb-badge">{n}</span>}
+      </Btn>
+      <Btn id="fill" cls={filling ? 'is-pending' : ''} color={t ? `var(--${t.part})` : undefined} aria="Fill">
+        <span class="tb-icon">{ICON.fill}</span>
+        <span class="tb-label">FILL</span>
+        {filling && n !== null && <span class="tb-badge">{n}</span>}
       </Btn>
     </div>
   );

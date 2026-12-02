@@ -1,7 +1,7 @@
 // App state: songs (persisted), UI state, transport info, and the footswitch actions.
 import { computed, effect, signal } from '@preact/signals';
 import { DrumEngine, engine } from '../audio/engine';
-import { emptyPattern, PART_IDS, stepsPerBar, type HatChoice, type Meter, type PartId, type Pattern, type Song } from '../domain/model';
+import { DEFAULT_MIX, emptyPattern, PART_IDS, type Mix, stepsPerBar, type HatChoice, type Meter, type PartId, type Pattern, type Song } from '../domain/model';
 import { PATTERN_LIMITS, VELOCITY } from '../domain/types';
 import type { DrummerInfo } from '../engine/drummer';
 import { analyzeTake, MIN_TAKE_HITS, type TakeHit } from '../engine/freeTake';
@@ -15,6 +15,7 @@ interface Persisted {
   songs: Song[];
   current: string;
   countIn: boolean;
+  mix?: Mix;
   /** 2 = hat/ride lists in the "most common first" order. */
   hatsOrder?: number;
 }
@@ -74,6 +75,11 @@ const initial = load();
 export const songs = signal<Song[]>(initial.songs);
 export const currentId = signal<string>(initial.current);
 export const countIn = signal<boolean>(initial.countIn);
+/** Instrument levels (app-wide). */
+export const mix = signal<Mix>({ ...DEFAULT_MIX, ...initial.mix });
+export function setMix(group: keyof Mix, v: number): void {
+  mix.value = { ...mix.peek(), [group]: Math.max(0, Math.min(1, v)) };
+}
 export const song = computed<Song>(() => songs.value.find((s) => s.id === currentId.value) ?? songs.value[0]!);
 
 /** Part shown in the editor (follows the playing part while playing). */
@@ -110,7 +116,7 @@ export const kitNames = signal<{ id: string; name: string }[]>([{ id: 'virtuosit
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 effect(() => {
-  const data: Persisted = { songs: songs.value, current: currentId.value, countIn: countIn.value, hatsOrder: 2 };
+  const data: Persisted = { songs: songs.value, current: currentId.value, countIn: countIn.value, mix: mix.value, hatsOrder: 2 };
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
@@ -122,6 +128,7 @@ effect(() => {
 });
 
 engine.bind(() => song.peek());
+engine.bindMix(() => mix.peek());
 void (async () => {
   const idx = await DrumEngine.kitIndex();
   kitNames.value = idx.kits.map((k) => ({ id: k.id, name: k.name }));
@@ -290,6 +297,13 @@ export function fill(): void {
 export function next(): void {
   if (!engine.playing) return playStop();
   engine.act(nextTarget());
+}
+
+/** Stage mode section button: select it and, while playing, switch to it now (same section = fill). */
+export function cueSection(p: PartId): void {
+  editPart.value = p;
+  const t = transport.peek();
+  if (engine.playing && t && t.state !== 'ended') engine.act(p);
 }
 
 /** Section selector: what you edit/record and, while playing, where NEXT goes. */
