@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import type { Song } from '../domain/model';
-import { addSong, countIn, currentId, deleteSong, duplicateSong, renameSong, selectSong, song, songs } from '../state/store';
+import { addSong, countIn, currentId, deleteSong, duplicateSong, migrateHats, renameSong, selectSong, song, songs } from '../state/store';
 
 export const songMenuOpen = signal(false);
 
@@ -10,7 +10,7 @@ function uid(): string {
 }
 
 function exportSongs(): void {
-  const blob = new Blob([JSON.stringify(songs.value, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ hatsOrder: 2, songs: songs.value }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -32,12 +32,14 @@ async function importFile(file: File): Promise<void> {
   try {
     const data: unknown = JSON.parse(await file.text());
     const arr = Array.isArray(data) ? data : (data as { songs?: unknown })?.songs;
+    // Plain arrays are older exports (hat lists in the v1 order).
+    const migrate = Array.isArray(data) || ((data as { hatsOrder?: number }).hatsOrder ?? 1) < 2;
     if (!Array.isArray(arr)) throw new Error('bad');
     const good = arr.filter(validSong);
     if (!good.length) throw new Error('none');
     const ids = new Set(songs.value.map((s) => s.id));
     const added = good.map((s) => {
-      const c = structuredClone(s);
+      const c = migrate ? migrateHats(structuredClone(s)) : structuredClone(s);
       if (ids.has(c.id)) c.id = uid();
       ids.add(c.id);
       return c;

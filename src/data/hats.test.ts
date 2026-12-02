@@ -36,3 +36,18 @@ describe('RIDE_PATTERNS', () => {
     checkList(RIDE_PATTERNS);
   });
 });
+
+describe('hat order + none', () => {
+  it('None produces no hits and lists start with the common patterns', async () => {
+    const { hatHits, hatPattern } = await import('../engine/arranger');
+    expect(hatHits(hatPattern({ bank: 'none', index: 0 }), 4)).toHaveLength(0);
+    expect(HAT_PATTERNS[0]!.name).toBe('8ths');
+    expect(RIDE_PATTERNS[0]!.name).toBe('Ride 8ths');
+  });
+
+  it('v1 names cover every pattern (for migrating saved songs)', async () => {
+    const { V1_HAT_NAMES, V1_RIDE_NAMES } = await import('./hats');
+    expect([...V1_HAT_NAMES].sort()).toEqual(HAT_PATTERNS.map((p) => p.name).sort());
+    expect([...V1_RIDE_NAMES].sort()).toEqual(RIDE_PATTERNS.map((p) => p.name).sort());
+  });
+});

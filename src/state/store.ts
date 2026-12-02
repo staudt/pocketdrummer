@@ -4,6 +4,7 @@ import { DrumEngine, engine } from '../audio/engine';
 import { emptyPattern, PART_IDS, stepsPerBar, type HatChoice, type Meter, type PartId, type Pattern, type Song } from '../domain/model';
 import { PATTERN_LIMITS, VELOCITY } from '../domain/types';
 import type { DrummerInfo } from '../engine/drummer';
+import { HAT_PATTERNS, RIDE_PATTERNS, V1_HAT_NAMES, V1_RIDE_NAMES } from '../data/hats';
 import { DEFAULT_HATS, defaultPattern, fitPattern, resolvePattern } from '../engine/variations';
 
 const KEY = 'pocketdrummer.v1';
@@ -12,6 +13,21 @@ interface Persisted {
   songs: Song[];
   current: string;
   countIn: boolean;
+  /** 2 = hat/ride lists in the "most common first" order. */
+  hatsOrder?: number;
+}
+
+/** Saved songs from before the hat lists were reordered: remap indices by pattern name. */
+export function migrateHats(s: Song): Song {
+  const map = (c: HatChoice | null): HatChoice | null => {
+    if (!c || c.bank === 'none') return c;
+    const [oldNames, list] = c.bank === 'ride' ? [V1_RIDE_NAMES, RIDE_PATTERNS] : [V1_HAT_NAMES, HAT_PATTERNS];
+    const i = list.findIndex((p) => p.name === oldNames[c.index]);
+    return { bank: c.bank, index: i < 0 ? 0 : i };
+  };
+  const parts = { ...s.parts };
+  for (const id of PART_IDS) parts[id] = { ...parts[id], hats: map(parts[id].hats) };
+  return { ...s, parts };
 }
 
 function uid(): string {
@@ -40,13 +56,16 @@ function load(): Persisted {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Persisted;
-      if (Array.isArray(p.songs) && p.songs.length) return { ...p, countIn: p.countIn ?? true };
+      if (Array.isArray(p.songs) && p.songs.length) {
+        const songs = (p.hatsOrder ?? 1) < 2 ? p.songs.map(migrateHats) : p.songs;
+        return { ...p, songs, countIn: p.countIn ?? true, hatsOrder: 2 };
+      }
     }
   } catch {
     /* ignore */
   }
   const s = newSong('My song');
-  return { songs: [s], current: s.id, countIn: true };
+  return { songs: [s], current: s.id, countIn: true, hatsOrder: 2 };
 }
 
 const initial = load();
@@ -85,7 +104,7 @@ export const kitNames = signal<{ id: string; name: string }[]>([{ id: 'virtuosit
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 effect(() => {
-  const data: Persisted = { songs: songs.value, current: currentId.value, countIn: countIn.value };
+  const data: Persisted = { songs: songs.value, current: currentId.value, countIn: countIn.value, hatsOrder: 2 };
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {

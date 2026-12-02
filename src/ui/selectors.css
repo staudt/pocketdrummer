@@ -1,10 +1,11 @@
 /* Compact steppers + bottom sheet (Selectors.tsx) */
-.sel-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; height: 52px; align-items: center; }
-.sel-step { display: flex; align-items: center; height: 52px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.sel-row { --sel-h: 128px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 6px; height: var(--sel-h); }
+.sel-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-height: 0; }
+.sel-step { display: flex; align-items: center; height: 100%; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .sel-arrow, .sel-mid { font-family: inherit; border: 0; background: transparent; color: var(--text); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; padding: 0; }
-.sel-arrow { flex: none; width: 22px; height: 52px; min-height: 44px; font-size: 22px; line-height: 1; color: var(--muted); }
+.sel-arrow { flex: none; width: 26px; height: 100%; font-size: 22px; line-height: 1; color: var(--muted); }
 .sel-arrow:active { background: var(--panel-2); color: var(--part, var(--amber)); }
-.sel-mid { flex: 1; min-width: 0; height: 52px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; }
+.sel-mid { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; }
 .sel-mid:active { background: var(--panel-2); }
 .sel-cap { font-size: 9px; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
 .sel-auto { font-weight: 800; color: var(--amber); }
@@ -52,3 +53,24 @@
 }
 
 .sel-partdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+
+/* ---- hats / ride panel ---- */
+.hats { display: grid; grid-template-rows: auto auto 1fr; gap: 5px; padding: 6px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.hats-banks { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.hats-banks .sel-partdot { margin: 0 2px; }
+.hats-bank { flex: 1; min-width: 0; height: 24px; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 800 10px var(--font-mono); letter-spacing: .06em; }
+.hats-bank.is-on { color: #000; background: var(--part, var(--amber)); border-color: var(--part, var(--amber)); }
+.hats.is-auto .hats-bank.is-on:not(.hats-autobtn) { color: var(--text); background: transparent; border-style: dashed; }
+.hats-autobtn.is-on { background: var(--amber); border-color: var(--amber); }
+.hats-name { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; padding: 0 6px; border: 0; border-radius: 7px; background: var(--panel-2); color: var(--text); font: 700 13px var(--font-ui); text-align: left; }
+.hats-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hats-name .sheet-prev { width: 72px; height: 14px; }
+.hats-more { flex: none; color: var(--muted); font-size: 10px; }
+.hats-nums { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 1fr; gap: 4px; min-height: 0; }
+.hats-num { min-width: 0; min-height: 0; padding: 0; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 700 13px var(--font-mono); }
+.hats-num.is-on { color: var(--text); border-color: var(--part, var(--amber)); background: color-mix(in srgb, var(--part, var(--amber)) 30%, var(--panel-2)); }
+.hats.is-auto .hats-num.is-on { border-style: dashed; background: transparent; }
+.hats.is-off .hats-num { opacity: .45; }
+.hats.is-off .hats-name { color: var(--muted); }
+@media (max-height: 720px) { .sel-row { --sel-h: 112px; } }
+@media (max-height: 620px) { .sel-row { --sel-h: 100px; } .hats { gap: 4px; padding: 5px; } .hats-bank, .hats-name { height: 22px; } }

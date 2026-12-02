@@ -1,7 +1,7 @@
 // Builds the hits of one bar from a bar plan and the (live) song.
 import { HAT_CHARS, STEPS_PER_BEAT, stepsPerBar, type HatChoice, type HatPattern, type Meter, type PartId, type Song } from '../domain/model';
 import { VELOCITY, type SoundId } from '../domain/types';
-import { HAT_PATTERNS, RIDE_PATTERNS } from '../data/hats';
+import { HAT_PATTERNS, NO_HATS, RIDE_PATTERNS } from '../data/hats';
 import { buildFill } from './fills';
 import { resolveHats, resolvePattern } from './variations';
 
@@ -29,6 +29,7 @@ export interface BarHit {
 }
 
 export function hatPattern(choice: HatChoice): HatPattern {
+  if (choice.bank === 'none') return NO_HATS;
   const list = choice.bank === 'ride' ? RIDE_PATTERNS : HAT_PATTERNS;
   return list[Math.max(0, Math.min(list.length - 1, choice.index))]!;
 }

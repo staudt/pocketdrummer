@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tempo.big .tp-num { font-size: 36px; }
 
 /* cue strip */
-.cues { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: stretch; }
+.cues { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
 .beatcue { position: relative; overflow: hidden; display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr auto; align-items: center; column-gap: 10px; padding: 8px 12px 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
 .beatcue-num { grid-row: 1; font: 800 30px/1 var(--font-mono); color: var(--muted); min-width: 1ch; text-align: center; }
 .beatcue.on .beatcue-num { color: var(--text); }

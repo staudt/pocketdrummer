@@ -57,8 +57,8 @@ export function App() {
         <>
           <Header />
           <div class="cues">
-            <BeatCue />
             <PartBanner />
+            <BeatCue />
           </div>
           <Selectors />
           <PatternGrid />

@@ -171,8 +171,6 @@ function GrooveSelector() {
 
 // ---- hats ---------------------------------------------------------------------------------------
 
-const seqOf = (c: HatChoice) => (c.bank === 'ride' ? 12 : 0) + c.index;
-const choiceOf = (n: number): HatChoice => ({ bank: n >= 12 ? 'ride' : 'hats', index: n % 12 });
 
 function dotClass(sound: string, accent: boolean): string {
   const kind = sound === 'hatOpen' ? 'open' : sound === 'ride' ? 'ride' : sound === 'rideBell' ? 'bell' : sound === 'hatPedal' ? 'pedal' : sound === 'tambourine' || sound === 'cowbell' ? 'perc' : 'closed';
@@ -198,13 +196,13 @@ function Preview({ choice }: { choice: HatChoice }) {
   );
 }
 
-function HatGroup({ title, bank, cur, onPick }: { title: string; bank: HatBank; cur: HatChoice; onPick: (c: HatChoice) => void }) {
+function HatGroup({ title, bank, cur, onPick }: { title: string; bank: 'hats' | 'ride'; cur: HatChoice | null; onPick: (c: HatChoice) => void }) {
   const list = bank === 'ride' ? RIDE_PATTERNS : HAT_PATTERNS;
   return (
     <>
       <div class="sheet-group">{title}</div>
       {list.map((p, i) => (
-        <button key={p.name} type="button" class={`sheet-row${cur.bank === bank && cur.index === i ? ' is-on' : ''}`} onClick={() => onPick({ bank, index: i })}>
+        <button key={p.name} type="button" class={`sheet-row${cur?.bank === bank && cur.index === i ? ' is-on' : ''}`} onClick={() => onPick({ bank, index: i })}>
           <span class="sheet-num">{i + 1}</span>
           <span class="sheet-name">{p.name}</span>
           <Preview choice={{ bank, index: i }} />
@@ -214,48 +212,80 @@ function HatGroup({ title, bank, cur, onPick }: { title: string; bank: HatBank; 
   );
 }
 
-function HatsSelector() {
+const BANKS: readonly { bank: HatBank; label: string }[] = [
+  { bank: 'none', label: 'OFF' },
+  { bank: 'hats', label: 'HATS' },
+  { bank: 'ride', label: 'RIDE' },
+];
+
+/** Hi-hat / ride panel: bank tabs, current pattern (tap → list), and 12 numbered slots. */
+function HatsPanel() {
   const [open, setOpen] = useState(false);
   const s = song.value;
   const part = editPart.value;
   const auto = part !== 'verse' && s.parts[part].hats === null;
   const choice = resolveHats(s, part);
-  const pat = hatPattern(choice);
-  const value = pat.name;
-  const step = (d: number) => setHats(part, choiceOf(wrap(seqOf(choice) + d, 24)));
-  const pick = (c: HatChoice | null) => {
-    setHats(part, c);
-    setOpen(false);
-  };
+  const off = choice.bank === 'none';
+  const pick = (c: HatChoice | null) => setHats(part, c);
+  const pickBank = (bank: HatBank) => pick(bank === 'none' ? { bank, index: choice.index } : { bank, index: off ? 0 : choice.index });
+  const name = off ? 'No hats / ride' : hatPattern(choice).name;
   return (
-    <>
-      <Stepper
-        caption={
-          <>
-            <i class="sel-partdot" style={{ background: `var(--${part})` }} title={PART_LABEL[part]} />
-            {auto && <span class="sel-auto">AUTO</span>}
-            {choice.bank === 'ride' ? 'RIDE' : 'HATS'} {choice.index + 1}
-          </>
-        }
-        value={value}
-        label="hi-hat pattern"
-        open={open}
-        onPrev={() => step(-1)}
-        onNext={() => step(1)}
-        onOpen={() => setOpen(true)}
-      />
+    <div class={`hats${off ? ' is-off' : ''}${auto ? ' is-auto' : ''}`}>
+      <div class="hats-banks" role="radiogroup" aria-label={`Hats for ${PART_LABEL[part]}`}>
+        <i class="sel-partdot" style={{ background: `var(--${part})` }} title={PART_LABEL[part]} />
+        {BANKS.map(({ bank, label }) => (
+          <button
+            key={bank}
+            type="button"
+            role="radio"
+            aria-checked={!auto && choice.bank === bank}
+            class={`hats-bank${choice.bank === bank ? ' is-on' : ''}`}
+            onClick={() => pickBank(bank)}
+          >
+            {label}
+          </button>
+        ))}
+        {part !== 'verse' && (
+          <button type="button" role="radio" aria-checked={auto} class={`hats-bank hats-autobtn${auto ? ' is-on' : ''}`} onClick={() => pick(null)} title="Follow the Verse">
+            AUTO
+          </button>
+        )}
+      </div>
+      <button type="button" class="hats-name" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <span class="hats-label">{name}</span>
+        {!off && <Preview choice={choice} />}
+        <span class="hats-more" aria-hidden="true">▾</span>
+      </button>
+      <div class="hats-nums">
+        {Array.from({ length: 12 }, (_, i) => (
+          <button
+            key={i}
+            type="button"
+            class={`hats-num${!off && choice.index === i ? ' is-on' : ''}`}
+            aria-label={`${choice.bank === 'ride' ? 'Ride' : 'Hats'} pattern ${i + 1}`}
+            onClick={() => pick({ bank: off ? 'hats' : choice.bank, index: i })}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
       {open && (
         <Sheet title={`Hats · ${PART_LABEL[part]}`} onClose={() => setOpen(false)}>
+          <button type="button" class={`sheet-row${!auto && off ? ' is-on' : ''}`} onClick={() => { pick({ bank: 'none', index: 0 }); setOpen(false); }}>
+            <span class="sheet-num">–</span>
+            <span class="sheet-name">None</span>
+          </button>
           {part !== 'verse' && (
-            <button type="button" class={`sheet-row${auto ? ' is-on' : ''}`} onClick={() => pick(null)}>
+            <button type="button" class={`sheet-row${auto ? ' is-on' : ''}`} onClick={() => { pick(null); setOpen(false); }}>
+              <span class="sheet-num">A</span>
               <span class="sheet-name">Auto (from verse)</span>
             </button>
           )}
-          <HatGroup title="Hi-hat" bank="hats" cur={auto ? { bank: 'hats', index: -1 } : choice} onPick={pick} />
-          <HatGroup title="Ride" bank="ride" cur={auto ? { bank: 'ride', index: -1 } : choice} onPick={pick} />
+          <HatGroup title="Hi-hat" bank="hats" cur={auto ? null : choice} onPick={(c) => { pick(c); setOpen(false); }} />
+          <HatGroup title="Ride" bank="ride" cur={auto ? null : choice} onPick={(c) => { pick(c); setOpen(false); }} />
         </Sheet>
       )}
-    </>
+    </div>
   );
 }
 
@@ -264,9 +294,11 @@ function HatsSelector() {
 export function Selectors() {
   return (
     <div class="sel-row">
-      <KitSelector />
-      <GrooveSelector />
-      <HatsSelector />
+      <div class="sel-stack">
+        <KitSelector />
+        <GrooveSelector />
+      </div>
+      <HatsPanel />
     </div>
   );
 }

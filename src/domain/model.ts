@@ -17,11 +17,11 @@ export interface Pattern {
   snare: number[];
 }
 
-export type HatBank = 'hats' | 'ride';
+export type HatBank = 'none' | 'hats' | 'ride';
 
 export interface HatChoice {
   bank: HatBank;
-  /** 0..11 */
+  /** 0..11 (ignored for 'none') */
   index: number;
 }
 

@@ -22,7 +22,7 @@ export function defaultPattern(meter: Meter): Pattern {
   return p;
 }
 
-export const DEFAULT_HATS: HatChoice = { bank: 'hats', index: 3 };
+export const DEFAULT_HATS: HatChoice = { bank: 'hats', index: 0 };
 
 /** Resize a pattern to a meter, bar by bar (extra steps dropped, missing steps empty). */
 export function fitPattern(p: Pattern, meter: Meter): Pattern {
@@ -79,10 +79,10 @@ export function resolveHats(song: Song, part: PartId): HatChoice {
   const own = song.parts[part].hats;
   if (own) return own;
   const v = song.parts.verse.hats ?? DEFAULT_HATS;
-  if (part === 'verse') return v;
+  if (part === 'verse' || v.bank === 'none') return v;
   // Chorus opens up to the ride; Bridge drops back to quarter-note hats.
-  if (part === 'chorus') return v.bank === 'hats' ? { bank: 'ride', index: 2 } : { bank: 'ride', index: Math.min(11, v.index + 3) };
-  return { bank: 'hats', index: 0 };
+  if (part === 'chorus') return v.bank === 'ride' ? { bank: 'ride', index: 3 } : { bank: 'ride', index: 0 };
+  return { bank: 'hats', index: 2 };
 }
 
 export function isAuto(song: Song, part: PartId): boolean {
